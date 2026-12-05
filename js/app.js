@@ -1,0 +1,17 @@
+
+const KEY="joskev_bets_demo";
+const state=JSON.parse(localStorage.getItem(KEY)||'{"user":null,"balance":0,"slip":[],"bets":[],"transactions":[]}');
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function money(n){return "KSh "+Number(n||0).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function toast(m){let x=document.querySelector(".toast");if(x)x.remove();x=document.createElement("div");x.className="toast";x.textContent=m;Object.assign(x.style,{position:"fixed",bottom:"75px",left:"50%",transform:"translateX(-50%)",background:"#202f3b",color:"#fff",padding:"11px 16px",borderRadius:"6px",zIndex:200,fontSize:"12px"});document.body.appendChild(x);setTimeout(()=>x.remove(),2500)}
+function requireLogin(){if(!state.user){location.href="index.html";return false}return true}
+function updateHeader(){document.querySelectorAll("[data-balance]").forEach(x=>x.textContent=money(state.balance));document.querySelectorAll("[data-user]").forEach(x=>x.textContent=state.user?.name||"Guest")}
+function logout(){state.user=null;save();location.href="index.html"}
+function openModal(id){document.getElementById(id)?.classList.add("show")}
+function closeModal(id){document.getElementById(id)?.classList.remove("show")}
+function addSlip(team,odd,market){if(!requireLogin())return;const i=state.slip.findIndex(x=>x.team===team&&x.market===market);if(i>=0)state.slip.splice(i,1);else state.slip.push({team,odd:Number(odd),market});save();renderSlip();toast(i>=0?"Removed from bet slip":"Added to bet slip")}
+function renderSlip(){const box=document.querySelector("[data-slip]");if(!box)return;box.innerHTML=state.slip.length?state.slip.map((x,i)=>`<div class="line"><span>${x.team}<br><small>${x.market} @ ${x.odd}</small></span><button onclick="state.slip.splice(${i},1);save();renderSlip()">×</button></div>`).join(""):'<div class="empty">Your bet slip is empty.</div>';const total=state.slip.reduce((a,b)=>a*b.odd,1);const o=document.querySelector("[data-total-odds]");if(o)o.textContent=state.slip.length?total.toFixed(2):"0.00"}
+function placeBet(){if(!requireLogin())return;if(!state.slip.length){toast("Add selections to your bet slip.");return}const input=document.querySelector("[data-stake]");const stake=Number(input?.value);if(!Number.isInteger(stake)||stake<20){toast("Minimum demo stake is KSh 20.");return}if(stake>state.balance){toast("Insufficient balance.");return}const odds=state.slip.reduce((a,b)=>a*b.odd,1);state.balance-=stake;state.bets.unshift({id:"JB"+Date.now(),date:new Date().toLocaleString(),selections:[...state.slip],stake,odds,potential:stake*odds,status:"OPEN"});state.transactions.unshift({type:"Bet",amount:-stake,date:new Date().toLocaleString()});state.slip=[];save();updateHeader();renderSlip();toast("Demo bet placed successfully.");location.href="mybets.html"}
+function demoDeposit(){if(!requireLogin())return;const n=Number(document.querySelector("[data-deposit]").value);if(!Number.isInteger(n)||n<20){toast("Enter at least KSh 20.");return}state.balance+=n;state.transactions.unshift({type:"Demo deposit",amount:n,date:new Date().toLocaleString()});save();updateHeader();toast("Demo balance credited.")}
+document.addEventListener("DOMContentLoaded",()=>{updateHeader();renderSlip();document.querySelectorAll("[data-logout]").forEach(x=>x.onclick=logout);document.querySelectorAll("[data-login-required]").forEach(x=>x.onclick=requireLogin)});
+

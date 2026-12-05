@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#090d0f">
+
+<title>JOSKEV BETS — Promotions</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,body{
+    min-height:100%;
+    background:#e7ece3;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    color:#fff;
+}
+
+button,
+input{
+    font:inherit;
+}
+
+button{
+    border:0;
+    cursor:pointer;
+}
+
+.app{
+    width:100%;
+    max-width:520px;
+    min-height:100vh;
+    margin:auto;
+    background:#090d0f;
+    box-shadow:0 0 30px rgba(0,0,0,.35);
+    padding-bottom:88px;
+}
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
+.topbar{
+    height:62px;
+    background:#111820;
+    border-bottom:1px solid #20282d;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 14px;
+}
+
+.logo{
+    color:#d8ff00;
+    font-size:22px;
+    font-weight:900;
+    font-style:italic;
+    letter-spacing:-1px;
+}
+
+.logo span{
+    color:#fff;
+}
+
+.balance-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.balance{
+    color:#cfff00;
+    font-size:14px;
+    font-weight:800;
+}
+
+.wallet-btn{
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    background:#d8ff00;
+    color:#111;
+    font-size:19px;
+    font-weight:900;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.page-header{
+    padding:20px 14px 15px;
+}
+
+.page-title{
+    font-size:27px;
+    font-weight:900;
+}
+
+.page-subtitle{
+    color:#89939a;
+    font-size:12px;
+    margin-top:6px;
+    line-height:1.45;
+}
+
+/* =========================================================
+   HERO PROMO
+========================================================= */
+
+.hero{
+    margin:0 14px 18px;
+    padding:20px;
+    min-height:190px;
+    border-radius:20px;
+    position:relative;
+    overflow:hidden;
+    background:
+        radial-gradient(
+            circle at 85% 20%,
+            rgba(216,255,0,.28),
+            transparent 35%
+        ),
+        linear-gradient(
+            135deg,
+            #263018,
+            #111619 70%
+        );
+    border:1px solid #43502c;
+}
+
+.hero::after{
+    content:"🎁";
+    position:absolute;
+    right:-8px;
+    bottom:-25px;
+    font-size:115px;
+    opacity:.09;
+}
+
+.hero-badge{
+    display:inline-flex;
+    padding:5px 9px;
+    border-radius:20px;
+    background:#d8ff00;
+    color:#111;
+    font-size:9px;
+    font-weight:900;
+    letter-spacing:.5px;
+}
+
+.hero-title{
+    margin-top:14px;
+    font-size:25px;
+    font-weight:900;
+    max-width:290px;
+}
+
+.hero-text{
+    color:#aab3a2;
+    font-size:11px;
+    line-height:1.5;
+    margin-top:7px;
+    max-width:330px;
+}
+
+.hero-offer{
+    margin-top:14px;
+    color:#d8ff00;
+    font-size:23px;
+    font-weight:900;
+}
+
+.hero-small{
+    color:#778078;
+    font-size:9px;
+    margin-top:3px;
+}
+
+/* =========================================================
+   SECTION
+========================================================= */
+
+.section{
+    padding:0 14px;
+}
+
+.section-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:11px;
+}
+
+.section-title{
+    font-size:17px;
+    font-weight:900;
+}
+
+.section-link{
+    color:#6f797f;
+    font-size:9px;
+}
+
+/* =========================================================
+   PROMO CARDS
+========================================================= */
+
+.promos{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.promo-card{
+    background:#151a1d;
+    border:1px solid #252d31;
+    border-radius:16px;
+    padding:15px;
+}
+
+.promo-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+}
+
+.promo-icon{
+    width:43px;
+    height:43px;
+    border-radius:12px;
+    background:#20282d;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    flex:0 0 auto;
+}
+
+.promo-info{
+    flex:1;
+}
+
+.promo-title{
+    font-size:14px;
+    font-weight:900;
+}
+
+.promo-description{
+    color:#7f898f;
+    font-size:10px;
+    line-height:1.45;
+    margin-top:5px;
+}
+
+.promo-tag{
+    color:#d8ff00;
+    background:#272d0b;
+    border:1px solid #4a530d;
+    border-radius:6px;
+    padding:5px 7px;
+    font-size:8px;
+    font-weight:900;
+    white-space:nowrap;
+}
+
+.promo-bottom{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:14px;
+    padding-top:12px;
+    border-top:1px solid #252d31;
+}
+
+.promo-value{
+    color:#d8ff00;
+    font-size:13px;
+    font-weight:900;
+}
+
+.promo-condition{
+    color:#687278;
+    font-size:8px;
+    margin-top:3px;
+}
+
+.details-btn{
+    height:35px;
+    padding:0 13px;
+    border-radius:8px;
+    background:#22292d;
+    color:#e0e4e5;
+    font-size:9px;
+    font-weight:900;
+}
+
+/* =========================================================
+   HOW IT WORKS
+========================================================= */
+
+.how{
+    margin-top:20px;
+}
+
+.steps{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+}
+
+.step{
+    background:#151a1d;
+    border:1px solid #252d31;
+    border-radius:13px;
+    padding:13px 8px;
+    text-align:center;
+}
+
+.step-number{
+    width:28px;
+    height:28px;
+    margin:auto;
+    border-radius:50%;
+    background:#d8ff00;
+    color:#111;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:900;
+}
+
+.step-title{
+    margin-top:8px;
+    font-size:10px;
+    font-weight:900;
+}
+
+.step-text{
+    color:#69747a;
+    font-size:8px;
+    line-height:1.4;
+    margin-top:4px;
+}
+
+/* =========================================================
+   CODE BOX
+========================================================= */
+
+.code-section{
+    margin-top:20px;
+}
+
+.code-card{
+    background:#11171b;
+    border:1px solid #252d31;
+    border-radius:16px;
+    padding:16px;
+}
+
+.code-title{
+    font-size:14px;
+    font-weight:900;
+}
+
+.code-text{
+    color:#778188;
+    font-size:10px;
+    line-height:1.5;
+    margin-top:5px;
+}
+
+.code-row{
+    display:flex;
+    gap:8px;
+    margin-top:13px;
+}
+
+.code-input{
+    flex:1;
+    min-width:0;
+    height:44px;
+    padding:0 12px;
+    border-radius:9px;
+    border:1px solid #30393e;
+    background:#090d0f;
+    color:#fff;
+    outline:none;
+    text-transform:uppercase;
+}
+
+.code-input:focus{
+    border-color:#d8ff00;
+}
+
+.redeem-btn{
+    height:44px;
+    padding:0 13px;
+    border-radius:9px;
+    background:#d8ff00;
+    color:#111;
+    font-size:10px;
+    font-weight:900;
+}
+
+/* =========================================================
+   NOTICE
+========================================================= */
+
+.notice{
+    margin:20px 14px 0;
+    padding:13px;
+    border-radius:12px;
+    background:#201c0c;
+    border:1px solid #4c430d;
+    color:#c7bb80;
+    font-size:10px;
+    line-height:1.5;
+}
+
+.notice strong{
+    color:#d8ff00;
+}
+
+/* =========================================================
+   MODAL
+========================================================= */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.78);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:200;
+}
+
+.modal.show{
+    display:flex;
+}
+
+.modal-box{
+    width:100%;
+    max-width:520px;
+    background:#111619;
+    border:1px solid #2b3337;
+    border-radius:22px 22px 0 0;
+    padding:18px;
+}
+
+.modal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.modal-title{
+    font-size:19px;
+    font-weight:900;
+}
+
+.close{
+    width:35px;
+    height:35px;
+    border-radius:50%;
+    background:#252c30;
+    color:#fff;
+    font-size:20px;
+}
+
+.modal-icon{
+    font-size:40px;
+    margin-top:14px;
+}
+
+.modal-description{
+    color:#a0aaaf;
+    font-size:11px;
+    line-height:1.6;
+    margin-top:8px;
+}
+
+.modal-offer{
+    color:#d8ff00;
+    font-size:18px;
+    font-weight:900;
+    margin-top:12px;
+}
+
+.modal-list{
+    margin-top:12px;
+    padding-left:18px;
+    color:#858f95;
+    font-size:10px;
+    line-height:1.7;
+}
+
+.modal-button{
+    width:100%;
+    height:46px;
+    border-radius:10px;
+    margin-top:16px;
+    background:#d8ff00;
+    color:#111;
+    font-weight:900;
+    font-size:12px;
+}
+
+/* =========================================================
+   BOTTOM NAV
+========================================================= */
+
+.bottom-nav{
+    position:fixed;
+    bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:100%;
+    max-width:520px;
+    height:72px;
+    background:#111820;
+    border-top:1px solid #222c31;
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    z-index:100;
+}
+
+.nav-item{
+    text-decoration:none;
+    color:#737e85;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    font-size:9px;
+    font-weight:800;
+}
+
+.nav-icon{
+    font-size:19px;
+}
+
+.nav-item.active{
+    color:#d8ff00;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media(max-width:360px){
+
+    .hero-title{
+        font-size:22px;
+    }
+
+    .steps{
+        grid-template-columns:1fr;
+    }
+
+    .code-row{
+        flex-direction:column;
+    }
+
+    .redeem-btn{
+        width:100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+
+        <div class="logo">
+            JOSKEV <span>BETS</span>
+        </div>
+
+        <div class="balance-box">
+
+            <div class="balance">
+                <span id="balanceAmount">0.00</span> KES
+            </div>
+
+            <button
+                class="wallet-btn"
+                onclick="goWallet()"
+            >
+                +
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- HEADER -->
+    <section class="page-header">
+
+        <div class="page-title">
+            Promotions 🎁
+        </div>
+
+        <div class="page-subtitle">
+            Explore available JOSKEV BETS promotional offers.
+        </div>
+
+    </section>
+
+
+    <!-- HERO -->
+    <section class="hero">
+
+        <div class="hero-badge">
+            DEMO PROMOTION
+        </div>
+
+        <div class="hero-title">
+            Welcome to JOSKEV BETS
+        </div>
+
+        <div class="hero-text">
+            Discover promotional experiences designed for the
+            JOSKEV BETS interface.
+        </div>
+
+        <div class="hero-offer">
+            BONUS EXPERIENCE
+        </div>
+
+        <div class="hero-small">
+            Demo content — no bonus is automatically credited.
+        </div>
+
+    </section>
+
+
+    <!-- PROMOTIONS -->
+    <section class="section">
+
+        <div class="section-head">
+
+            <div class="section-title">
+                Featured Promotions
+            </div>
+
+            <div class="section-link">
+                DEMO OFFERS
+            </div>
+
+        </div>
+
+
+        <div class="promos">
+
+            <!-- PROMO 1 -->
+            <article class="promo-card">
+
+                <div class="promo-top">
+
+                    <div class="promo-icon">
+                        🎁
+                    </div>
+
+                    <div class="promo-info">
+
+                        <div class="promo-title">
+                            Welcome Bonus
+                        </div>
+
+                        <div class="promo-description">
+                            A sample welcome promotion for new
+                            JOSKEV BETS users.
+                        </div>
+
+                    </div>
+
+                    <div class="promo-tag">
+                        NEW
+                    </div>
+
+                </div>
+
+                <div class="promo-bottom">
+
+                    <div>
+
+                        <div class="promo-value">
+                            DEMO BONUS
+                        </div>
+
+                        <div class="promo-condition">
+                            Eligibility rules to be connected.
+                        </div>
+
+                    </div>
+
+                    <button
+                        class="details-btn"
+                        onclick="showPromo(
+                            'Welcome Bonus',
+                            '🎁',
+                            'Sample welcome promotion',
+                            'Demo bonus',
+                            [
+                                'Available to eligible new accounts.',
+                                'Actual bonus amount must be configured server-side.',
+                                'No bonus is credited by this demo page.'
+                            ]
+                        )"
+                    >
+                        DETAILS
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- PROMO 2 -->
+            <article class="promo-card">
+
+                <div class="promo-top">
+
+                    <div class="promo-icon">
+                        🔥
+                    </div>
+
+                    <div class="promo-info">
+
+                        <div class="promo-title">
+                            Weekend Boost
+                        </div>
+
+                        <div class="promo-description">
+                            A sample weekend campaign for selected
+                            betting activities.
+                        </div>
+
+                    </div>
+
+                    <div class="promo-tag">
+                        WEEKEND
+                    </div>
+
+                </div>
+
+                <div class="promo-bottom">
+
+                    <div>
+
+                        <div class="promo-value">
+                            DEMO BOOST
+                        </div>
+
+                        <div class="promo-condition">
+                            Campaign rules not connected.
+                        </div>
+
+                    </div>
+
+                    <button
+                        class="details-btn"
+                        onclick="showPromo(
+                            'Weekend Boost',
+                            '🔥',
+                            'Sample weekend promotional campaign',
+                            'Demo boost',
+                            [
+                                'Campaign dates should be controlled by the backend.',
+                                'Eligibility must be checked server-side.',
+                                'This interface does not credit promotional value.'
+                            ]
+                        )"
+                    >
+                        DETAILS
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- PROMO 3 -->
+            <article class="promo-card">
+
+                <div class="promo-top">
+
+                    <div class="promo-icon">
+                        ✈️
+                    </div>
+
+                    <div class="promo-info">
+
+                        <div class="promo-title">
+                            Aviator Challenge
+                        </div>
+
+                        <div class="promo-description">
+                            A sample challenge concept for the Aviator
+                            section.
+                        </div>
+
+                    </div>
+
+                    <div class="promo-tag">
+                        AVIATOR
+                    </div>
+
+                </div>
+
+                <div class="promo-bottom">
+
+                    <div>
+
+                        <div class="promo-value">
+                            CHALLENGE
+                        </div>
+
+                        <div class="promo-condition">
+                            Demo challenge only.
+                        </div>
+
+                    </div>
+
+                    <button
+                        class="details-btn"
+                        onclick="showPromo(
+                            'Aviator Challenge',
+                            '✈️',
+                            'Sample Aviator promotional challenge',
+                            'Demo challenge',
+                            [
+                                'Challenge results must be calculated by a trusted backend.',
+                                'Any rewards require verified eligibility.',
+                                'No real-money reward is issued here.'
+                            ]
+                        )"
+                    >
+                        DETAILS
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- PROMO 4 -->
+            <article class="promo-card">
+
+                <div class="promo-top">
+
+                    <div class="promo-icon">
+                        🎰
+                    </div>
+
+                    <div class="promo-info">
+
+                        <div class="promo-title">
+                            Casino Rewards
+                        </div>
+
+                        <div class="promo-description">
+                            A sample casino rewards campaign for the
+                            JOSKEV interface.
+                        </div>
+
+                    </div>
+
+                    <div class="promo-tag">
+                        CASINO
+                    </div>
+
+                </div>
+
+                <div class="promo-bottom">
+
+                    <div>
+
+                        <div class="promo-value">
+                            DEMO REWARD
+                        </div>
+
+                        <div class="promo-condition">
+                            Reward system not connected.
+                        </div>
+
+                    </div>
+
+                    <button
+                        class="details-btn"
+                        onclick="showPromo(
+                            'Casino Rewards',
+                            '🎰',
+                            'Sample casino rewards campaign',
+                            'Demo reward',
+                            [
+                                'Reward rules must be configured in the backend.',
+                                'Eligibility should be verified before crediting.',
+                                'This page does not modify wallet balances.'
+                            ]
+                        )"
+                    >
+                        DETAILS
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- PROMO 5 -->
+            <article class="promo-card">
+
+                <div class="promo-top">
+
+                    <div class="promo-icon">
+                        🏆
+                    </div>
+
+                    <div class="promo-info">
+
+                        <div class="promo-title">
+                            Jackpot Entry
+                        </div>
+
+                        <div class="promo-description">
+                            A sample promotional entry campaign for
+                            jackpot-style games.
+                        </div>
+
+                    </div>
+
+                    <div class="promo-tag">
+                        JACKPOT
+                    </div>
+
+                </div>
+
+                <div class="promo-bottom">
+
+                    <div>
+
+                        <div class="promo-value">
+                            DEMO ENTRY
+                        </div>
+
+                        <div class="promo-condition">
+                            Entry rules not connected.
+                        </div>
+
+                    </div>
+
+                    <button
+                        class="details-btn"
+                        onclick="showPromo(
+                            'Jackpot Entry',
+                            '🏆',
+                            'Sample jackpot promotional entry',
+                            'Demo entry',
+                            [
+                                'Entry eligibility must be verified server-side.',
+                                'Entry fees and rewards must be controlled by the backend.',
+                                'This page is UI-only.'
+                            ]
+                        )"
+                    >
+                        DETAILS
+                    </button>
+
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- HOW IT WORKS -->
+    <section class="section how">
+
+        <div class="section-head">
+
+            <div class="section-title">
+                How It Works
+            </div>
+
+        </div>
+
+
+        <div class="steps">
+
+            <div class="step">
+
+                <div class="step-number">
+                    1
+                </div>
+
+                <div class="step-title">
+                    Choose
+                </div>
+
+                <div class="step-text">
+                    Select a promotion that interests you.
+                </div>
+
+            </div>
+
+
+            <div class="step">
+
+                <div class="step-number">
+                    2
+                </div>
+
+                <div class="step-title">
+                    Check
+                </div>
+
+                <div class="step-text">
+                    Review the eligibility and campaign terms.
+                </div>
+
+            </div>
+
+
+            <div class="step">
+
+                <div class="step-number">
+                    3
+                </div>
+
+                <div class="step-title">
+                    Participate
+                </div>
+
+                <div class="step-text">
+                    Complete the required activity when connected.
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- PROMO CODE -->
+    <section class="section code-section">
+
+        <div class="section-head">
+
+            <div class="section-title">
+                Promotion Code
+            </div>
+
+        </div>
+
+
+        <div class="code-card">
+
+            <div class="code-title">
+                Have a promo code?
+            </div>
+
+            <div class="code-text">
+                Enter a code below. Redemption is currently
+                disabled until the promotional backend is connected.
+            </div>
+
+            <div class="code-row">
+
+                <input
+                    id="promoCode"
+                    class="code-input"
+                    type="text"
+                    maxlength="30"
+                    placeholder="ENTER CODE"
+                >
+
+                <button
+                    class="redeem-btn"
+                    onclick="redeemCode()"
+                >
+                    REDEEM
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- NOTICE -->
+    <div class="notice">
+
+        <strong>PROMOTION NOTICE:</strong>
+        The promotions shown on this page are interface/demo
+        content. No bonus, reward, promotional balance or
+        wallet credit is created by this page. A production
+        system should verify eligibility and apply promotions
+        server-side under clear terms and applicable rules.
+
+    </div>
+
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+
+        <a
+            href="index.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">⌂</span>
+            <span>Home</span>
+        </a>
+
+        <a
+            href="sports.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">⚽</span>
+            <span>Sports</span>
+        </a>
+
+        <a
+            href="aviator.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">✈</span>
+            <span>Aviator</span>
+        </a>
+
+        <a
+            href="mybets.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">🎟</span>
+            <span>My Bets</span>
+        </a>
+
+        <a
+            href="profile.html"
+            class="nav-item active"
+        >
+            <span class="nav-icon">●</span>
+            <span>Profile</span>
+        </a>
+
+    </nav>
+
+</div>
+
+
+<!-- PROMOTION MODAL -->
+<div
+    class="modal"
+    id="promoModal"
+    onclick="closeOutside(event)"
+>
+
+    <div
+        class="modal-box"
+        onclick="event.stopPropagation()"
+    >
+
+        <div class="modal-header">
+
+            <div
+                class="modal-title"
+                id="modalTitle"
+            >
+                Promotion
+            </div>
+
+            <button
+                class="close"
+                onclick="closePromo()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div
+            class="modal-icon"
+            id="modalIcon"
+        >
+            🎁
+        </div>
+
+
+        <div
+            class="modal-description"
+            id="modalDescription"
+        >
+            Promotion details.
+        </div>
+
+
+        <div
+            class="modal-offer"
+            id="modalOffer"
+        >
+            DEMO
+        </div>
+
+
+        <ul
+            class="modal-list"
+            id="modalList"
+        ></ul>
+
+
+        <button
+            class="modal-button"
+            onclick="closePromo()"
+        >
+            UNDERSTOOD
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   SUPABASE
+========================================================= */
+
+const SUPABASE_URL =
+    "https://aiybmpxulqyyvvavwohe.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+
+let supabaseClient = null;
+let currentSession = null;
+
+
+/* =========================================================
+   INITIALIZE SUPABASE
+========================================================= */
+
+function initializeSupabase(){
+
+    if(
+        !window.supabase ||
+        !SUPABASE_URL ||
+        !SUPABASE_PUBLISHABLE_KEY
+    ){
+
+        console.error(
+            "Supabase is not configured."
+        );
+
+        return false;
+    }
+
+    try{
+
+        supabaseClient =
+            window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+
+        return true;
+
+    }catch(error){
+
+        console.error(
+            "Supabase initialization error:",
+            error
+        );
+
+        return false;
+    }
+}
+
+
+/* =========================================================
+   AUTH
+========================================================= */
+
+async function checkAuth(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient.auth.getSession();
+
+        if(error){
+
+            console.warn(
+                "Session error:",
+                error
+            );
+
+            return;
+        }
+
+        if(!data.session){
+
+            window.location.href =
+                "index.html";
+
+            return;
+        }
+
+        currentSession =
+            data.session;
+
+        await loadWallet();
+
+    }catch(error){
+
+        console.warn(
+            "Authentication error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   WALLET
+========================================================= */
+
+async function loadWallet(){
+
+    if(
+        !supabaseClient ||
+        !currentSession
+    ){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient
+            .from("wallets")
+            .select("balance_kes")
+            .eq(
+                "user_id",
+                currentSession.user.id
+            )
+            .maybeSingle();
+
+        if(error){
+
+            console.warn(
+                "Wallet error:",
+                error
+            );
+
+            return;
+        }
+
+        const balance =
+            data &&
+            data.balance_kes != null
+                ? Number(data.balance_kes)
+                : 0;
+
+        document.getElementById(
+            "balanceAmount"
+        ).textContent =
+            balance.toFixed(2);
+
+    }catch(error){
+
+        console.warn(
+            "Wallet loading error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   PROMOTION MODAL
+========================================================= */
+
+function showPromo(
+    title,
+    icon,
+    description,
+    offer,
+    items
+){
+
+    document.getElementById(
+        "modalTitle"
+    ).textContent = title;
+
+    document.getElementById(
+        "modalIcon"
+    ).textContent = icon;
+
+    document.getElementById(
+        "modalDescription"
+    ).textContent = description;
+
+    document.getElementById(
+        "modalOffer"
+    ).textContent = offer;
+
+    const list =
+        document.getElementById(
+            "modalList"
+        );
+
+    list.innerHTML = "";
+
+    items.forEach(function(item){
+
+        const li =
+            document.createElement("li");
+
+        li.textContent = item;
+
+        list.appendChild(li);
+
+    });
+
+    document.getElementById(
+        "promoModal"
+    ).classList.add("show");
+}
+
+
+/* =========================================================
+   CLOSE MODAL
+========================================================= */
+
+function closePromo(){
+
+    document.getElementById(
+        "promoModal"
+    ).classList.remove("show");
+}
+
+
+function closeOutside(event){
+
+    if(
+        event.target.id ===
+        "promoModal"
+    ){
+
+        closePromo();
+
+    }
+}
+
+
+/* =========================================================
+   PROMO CODE
+========================================================= */
+
+function redeemCode(){
+
+    const input =
+        document.getElementById(
+            "promoCode"
+        );
+
+    const code =
+        input.value
+            .trim()
+            .toUpperCase();
+
+    if(!code){
+
+        alert(
+            "Enter a promotion code first."
+        );
+
+        return;
+    }
+
+    alert(
+        "Promotion code redemption is not connected yet. No wallet or bonus value was changed."
+    );
+
+}
+
+
+/* =========================================================
+   WALLET
+========================================================= */
+
+function goWallet(){
+
+    window.location.href =
+        "wallet.html";
+}
+
+
+/* =========================================================
+   AUTH STATE
+========================================================= */
+
+function listenForAuthChanges(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    supabaseClient.auth.onAuthStateChange(
+        function(event,session){
+
+            if(
+                event ===
+                "SIGNED_OUT"
+            ){
+
+                window.location.href =
+                    "index.html";
+
+                return;
+            }
+
+            if(session){
+
+                currentSession =
+                    session;
+
+            }
+
+        }
+    );
+}
+
+
+/* =========================================================
+   START
+========================================================= */
+
+async function startApp(){
+
+    if(!initializeSupabase()){
+        return;
+    }
+
+    listenForAuthChanges();
+
+    await checkAuth();
+}
+
+startApp();
+
+</script>
+
+</body>
+</html>

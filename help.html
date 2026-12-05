@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#090d0f">
+
+<title>JOSKEV BETS — Help & Support</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,body{
+    min-height:100%;
+    background:#e7ece3;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    color:#fff;
+}
+
+button,input{
+    font:inherit;
+}
+
+button{
+    border:0;
+    cursor:pointer;
+}
+
+.app{
+    width:100%;
+    max-width:520px;
+    min-height:100vh;
+    margin:auto;
+    background:#090d0f;
+    box-shadow:0 0 30px rgba(0,0,0,.35);
+    padding-bottom:92px;
+}
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
+.topbar{
+    height:62px;
+    background:#111820;
+    border-bottom:1px solid #20282d;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 14px;
+}
+
+.logo{
+    color:#d8ff00;
+    font-size:22px;
+    font-weight:900;
+    font-style:italic;
+    letter-spacing:-1px;
+}
+
+.logo span{
+    color:#fff;
+}
+
+.balance-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.balance{
+    color:#cfff00;
+    font-size:14px;
+    font-weight:800;
+}
+
+.wallet-btn{
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    background:#d8ff00;
+    color:#111;
+    font-size:19px;
+    font-weight:900;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.page-header{
+    padding:20px 14px 15px;
+}
+
+.back-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:14px;
+}
+
+.back-btn{
+    width:36px;
+    height:36px;
+    border-radius:10px;
+    background:#1b2226;
+    color:#fff;
+    font-size:20px;
+}
+
+.page-title{
+    font-size:27px;
+    font-weight:900;
+}
+
+.page-subtitle{
+    color:#89939a;
+    font-size:12px;
+    margin-top:6px;
+    line-height:1.5;
+}
+
+/* =========================================================
+   SUPPORT HERO
+========================================================= */
+
+.support-hero{
+    margin:0 14px 18px;
+    padding:20px;
+    border-radius:20px;
+    background:
+        radial-gradient(
+            circle at 85% 15%,
+            rgba(216,255,0,.22),
+            transparent 35%
+        ),
+        linear-gradient(
+            135deg,
+            #263018,
+            #111619 72%
+        );
+    border:1px solid #43502c;
+}
+
+.support-icon{
+    width:54px;
+    height:54px;
+    border-radius:16px;
+    background:#d8ff00;
+    color:#111;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:27px;
+    font-weight:900;
+}
+
+.support-title{
+    margin-top:14px;
+    font-size:21px;
+    font-weight:900;
+}
+
+.support-text{
+    margin-top:7px;
+    color:#aab3a2;
+    font-size:11px;
+    line-height:1.55;
+}
+
+.status{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin-top:13px;
+    padding:6px 9px;
+    border-radius:20px;
+    background:#18200f;
+    border:1px solid #3b480e;
+    color:#d8ff00;
+    font-size:9px;
+    font-weight:900;
+}
+
+.status-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:#d8ff00;
+}
+
+/* =========================================================
+   SECTION
+========================================================= */
+
+.section{
+    padding:0 14px;
+}
+
+.section-title{
+    font-size:17px;
+    font-weight:900;
+    margin-bottom:11px;
+}
+
+/* =========================================================
+   QUICK HELP
+========================================================= */
+
+.quick-help{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+.help-card{
+    background:#151a1d;
+    border:1px solid #252d31;
+    border-radius:16px;
+    padding:15px;
+    text-align:left;
+    transition:.15s ease;
+}
+
+.help-card:active{
+    transform:scale(.98);
+}
+
+.help-icon{
+    width:40px;
+    height:40px;
+    border-radius:11px;
+    background:#222a2e;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:21px;
+}
+
+.help-card-title{
+    margin-top:10px;
+    font-size:12px;
+    font-weight:900;
+}
+
+.help-card-text{
+    margin-top:4px;
+    color:#707b81;
+    font-size:9px;
+    line-height:1.45;
+}
+
+/* =========================================================
+   FAQ
+========================================================= */
+
+.faq-section{
+    margin-top:22px;
+}
+
+.faq-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+.faq{
+    background:#151a1d;
+    border:1px solid #252d31;
+    border-radius:14px;
+    overflow:hidden;
+}
+
+.faq-question{
+    width:100%;
+    min-height:52px;
+    padding:12px 14px;
+    background:transparent;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    text-align:left;
+    font-size:11px;
+    font-weight:900;
+}
+
+.faq-arrow{
+    color:#d8ff00;
+    font-size:16px;
+    transition:.2s;
+}
+
+.faq-answer{
+    display:none;
+    padding:0 14px 14px;
+    color:#7e898f;
+    font-size:10px;
+    line-height:1.6;
+}
+
+.faq.open .faq-answer{
+    display:block;
+}
+
+.faq.open .faq-arrow{
+    transform:rotate(45deg);
+}
+
+/* =========================================================
+   CONTACT
+========================================================= */
+
+.contact-section{
+    margin-top:22px;
+}
+
+.contact-card{
+    background:#11171b;
+    border:1px solid #252d31;
+    border-radius:16px;
+    padding:16px;
+}
+
+.contact-title{
+    font-size:14px;
+    font-weight:900;
+}
+
+.contact-text{
+    color:#7d878d;
+    font-size:10px;
+    line-height:1.5;
+    margin-top:5px;
+}
+
+.contact-options{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:14px;
+}
+
+.contact-btn{
+    width:100%;
+    min-height:46px;
+    border-radius:10px;
+    background:#20282c;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 13px;
+    text-align:left;
+}
+
+.contact-btn.primary{
+    background:#d8ff00;
+    color:#111;
+}
+
+.contact-btn-icon{
+    width:28px;
+    text-align:center;
+    font-size:17px;
+}
+
+.contact-btn-info{
+    flex:1;
+}
+
+.contact-btn-title{
+    font-size:10px;
+    font-weight:900;
+}
+
+.contact-btn-sub{
+    font-size:8px;
+    opacity:.65;
+    margin-top:2px;
+}
+
+/* =========================================================
+   RESPONSIBLE PLAY
+========================================================= */
+
+.responsible{
+    margin:22px 14px 0;
+    padding:15px;
+    border-radius:14px;
+    background:#201c0c;
+    border:1px solid #4c430d;
+}
+
+.responsible-title{
+    color:#d8ff00;
+    font-size:12px;
+    font-weight:900;
+}
+
+.responsible-text{
+    color:#b7ad82;
+    font-size:9px;
+    line-height:1.55;
+    margin-top:6px;
+}
+
+.responsible-btn{
+    margin-top:11px;
+    height:36px;
+    padding:0 12px;
+    border-radius:8px;
+    background:#d8ff00;
+    color:#111;
+    font-size:9px;
+    font-weight:900;
+}
+
+/* =========================================================
+   NOTICE
+========================================================= */
+
+.notice{
+    margin:18px 14px 0;
+    padding:13px;
+    border-radius:12px;
+    background:#151a1d;
+    border:1px solid #252d31;
+    color:#737e84;
+    font-size:9px;
+    line-height:1.55;
+}
+
+.notice strong{
+    color:#d8ff00;
+}
+
+/* =========================================================
+   MODAL
+========================================================= */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.78);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:300;
+}
+
+.modal.show{
+    display:flex;
+}
+
+.modal-box{
+    width:100%;
+    max-width:520px;
+    background:#111619;
+    border:1px solid #2b3337;
+    border-radius:22px 22px 0 0;
+    padding:18px;
+}
+
+.modal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.modal-title{
+    font-size:19px;
+    font-weight:900;
+}
+
+.close{
+    width:35px;
+    height:35px;
+    border-radius:50%;
+    background:#252c30;
+    color:#fff;
+    font-size:20px;
+}
+
+.modal-text{
+    margin-top:12px;
+    color:#929da2;
+    font-size:11px;
+    line-height:1.65;
+}
+
+.modal-button{
+    width:100%;
+    height:46px;
+    border-radius:10px;
+    margin-top:16px;
+    background:#d8ff00;
+    color:#111;
+    font-size:11px;
+    font-weight:900;
+}
+
+/* =========================================================
+   BOTTOM NAV
+========================================================= */
+
+.bottom-nav{
+    position:fixed;
+    bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:100%;
+    max-width:520px;
+    height:72px;
+    background:#111820;
+    border-top:1px solid #222c31;
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    z-index:100;
+}
+
+.nav-item{
+    text-decoration:none;
+    color:#737e85;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    font-size:9px;
+    font-weight:800;
+}
+
+.nav-icon{
+    font-size:19px;
+}
+
+.nav-item.active{
+    color:#d8ff00;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media(max-width:360px){
+
+    .quick-help{
+        grid-template-columns:1fr;
+    }
+
+    .page-title{
+        font-size:24px;
+    }
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+
+        <div class="logo">
+            JOSKEV <span>BETS</span>
+        </div>
+
+        <div class="balance-box">
+
+            <div class="balance">
+                <span id="balanceAmount">0.00</span> KES
+            </div>
+
+            <button
+                class="wallet-btn"
+                onclick="goWallet()"
+                aria-label="Open wallet"
+            >
+                +
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- PAGE HEADER -->
+    <section class="page-header">
+
+        <div class="back-row">
+
+            <button
+                class="back-btn"
+                onclick="goBack()"
+                aria-label="Go back"
+            >
+                ‹
+            </button>
+
+            <div class="page-title">
+                Help & Support
+            </div>
+
+        </div>
+
+        <div class="page-subtitle">
+            Find answers, get help with your account and contact
+            JOSKEV BETS support.
+        </div>
+
+    </section>
+
+
+    <!-- SUPPORT HERO -->
+    <section class="support-hero">
+
+        <div class="support-icon">
+            ?
+        </div>
+
+        <div class="support-title">
+            How can we help?
+        </div>
+
+        <div class="support-text">
+            Choose a help topic below or contact support if you
+            need assistance with your JOSKEV BETS account.
+        </div>
+
+        <div class="status">
+            <span class="status-dot"></span>
+            SUPPORT AVAILABLE
+        </div>
+
+    </section>
+
+
+    <!-- QUICK HELP -->
+    <section class="section">
+
+        <div class="section-title">
+            Quick Help
+        </div>
+
+        <div class="quick-help">
+
+            <button
+                class="help-card"
+                onclick="showHelp(
+                    'Account & Login',
+                    'Use your registered phone number and password to access your account. If you cannot sign in, check your details and try again.'
+                )"
+            >
+                <div class="help-icon">👤</div>
+
+                <div class="help-card-title">
+                    Account & Login
+                </div>
+
+                <div class="help-card-text">
+                    Login, registration and account access.
+                </div>
+            </button>
+
+
+            <button
+                class="help-card"
+                onclick="showHelp(
+                    'Wallet & Deposits',
+                    'Use the Wallet page to view your balance and start a supported deposit. Your balance should only change after the backend confirms a successful transaction.'
+                )"
+            >
+                <div class="help-icon">💰</div>
+
+                <div class="help-card-title">
+                    Wallet & Deposits
+                </div>
+
+                <div class="help-card-text">
+                    Wallet balance and M-PESA deposits.
+                </div>
+            </button>
+
+
+            <button
+                class="help-card"
+                onclick="showHelp(
+                    'Bets & Results',
+                    'Your submitted bets can be reviewed from My Bets. Open bets may show live match information when live-score data is available.'
+                )"
+            >
+                <div class="help-icon">🎟</div>
+
+                <div class="help-card-title">
+                    Bets & Results
+                </div>
+
+                <div class="help-card-text">
+                    Check bets, selections and results.
+                </div>
+            </button>
+
+
+            <button
+                class="help-card"
+                onclick="showHelp(
+                    'Live Games',
+                    'Live games can display current match status, scores and time when connected to a trusted live sports-data service.'
+                )"
+            >
+                <div class="help-icon">🔴</div>
+
+                <div class="help-card-title">
+                    Live Games
+                </div>
+
+                <div class="help-card-text">
+                    Live scores and in-play information.
+                </div>
+            </button>
+
+
+            <button
+                class="help-card"
+                onclick="showHelp(
+                    'Aviator & Casino',
+                    'Aviator and casino pages contain game interfaces. Any production game outcome and wallet settlement must be controlled and verified by the backend.'
+                )"
+            >
+                <div class="help-icon">🎮</div>
+
+                <div class="help-card-title">
+                    Aviator & Casino
+                </div>
+
+                <div class="help-card-text">
+                    Game interface and account information.
+                </div>
+            </button>
+
+
+            <button
+                class="help-card"
+                onclick="showHelp(
+                    'Promotions',
+                    'Promotion eligibility and rewards should always be verified against the applicable promotion terms. The Promotions page displays available promotional information.'
+                )"
+            >
+                <div class="help-icon">🎁</div>
+
+                <div class="help-card-title">
+                    Promotions
+                </div>
+
+                <div class="help-card-text">
+                    Offers, promotion codes and terms.
+                </div>
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- FAQ -->
+    <section class="section faq-section">
+
+        <div class="section-title">
+            Frequently Asked Questions
+        </div>
+
+        <div class="faq-list">
+
+            <div class="faq">
+
+                <button
+                    class="faq-question"
+                    onclick="toggleFaq(this)"
+                >
+                    <span>How do I deposit money?</span>
+                    <span class="faq-arrow">+</span>
+                </button>
+
+                <div class="faq-answer">
+                    Open Wallet, select Deposit, enter the amount
+                    and your supported M-PESA number, then follow
+                    the payment instructions. Your wallet should
+                    only update after the payment backend confirms
+                    the transaction.
+                </div>
+
+            </div>
+
+
+            <div class="faq">
+
+                <button
+                    class="faq-question"
+                    onclick="toggleFaq(this)"
+                >
+                    <span>Where can I see my bets?</span>
+                    <span class="faq-arrow">+</span>
+                </button>
+
+                <div class="faq-answer">
+                    Open My Bets from the bottom navigation. You
+                    can view open, won and lost bets. Live bets can
+                    also display the current match status when live
+                    data is available.
+                </div>
+
+            </div>
+
+
+            <div class="faq">
+
+                <button
+                    class="faq-question"
+                    onclick="toggleFaq(this)"
+                >
+                    <span>Where are live scores shown?</span>
+                    <span class="faq-arrow">+</span>
+                </button>
+
+                <div class="faq-answer">
+                    Live information is designed to appear directly
+                    on live sports cards, on the Live Games page and
+                    alongside applicable bets in My Bets. Production
+                    scores should come from a trusted sports-data
+                    provider or backend.
+                </div>
+
+            </div>
+
+
+            <div class="faq">
+
+                <button
+                    class="faq-question"
+                    onclick="toggleFaq(this)"
+                >
+                    <span>Why has my wallet balance not changed?</span>
+                    <span class="faq-arrow">+</span>
+                </button>
+
+                <div class="faq-answer">
+                    A payment may still be processing, may have
+                    failed, or may require backend confirmation.
+                    Do not rely on the browser alone to confirm a
+                    financial transaction.
+                </div>
+
+            </div>
+
+
+            <div class="faq">
+
+                <button
+                    class="faq-question"
+                    onclick="toggleFaq(this)"
+                >
+                    <span>How do I contact support?</span>
+                    <span class="faq-arrow">+</span>
+                </button>
+
+                <div class="faq-answer">
+                    Use the support options below to contact the
+                    configured JOSKEV BETS support channel. Include
+                    your account details and a clear description of
+                    the issue, but never share your password or
+                    private authentication codes.
+                </div>
+
+            </div>
+
+
+            <div class="faq">
+
+                <button
+                    class="faq-question"
+                    onclick="toggleFaq(this)"
+                >
+                    <span>What should I do if I have a payment problem?</span>
+                    <span class="faq-arrow">+</span>
+                </button>
+
+                <div class="faq-answer">
+                    Keep the transaction confirmation information
+                    and contact support. Never send your password,
+                    PIN or authentication code to anyone claiming
+                    to be support.
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- CONTACT -->
+    <section class="section contact-section">
+
+        <div class="section-title">
+            Contact Support
+        </div>
+
+        <div class="contact-card">
+
+            <div class="contact-title">
+                Need more help?
+            </div>
+
+            <div class="contact-text">
+                Contact the configured JOSKEV Developers support
+                channels for account or technical assistance.
+            </div>
+
+            <div class="contact-options">
+
+                <button
+                    class="contact-btn primary"
+                    onclick="contactSupport()"
+                >
+                    <div class="contact-btn-icon">💬</div>
+
+                    <div class="contact-btn-info">
+
+                        <div class="contact-btn-title">
+                            Contact Support
+                        </div>
+
+                        <div class="contact-btn-sub">
+                            Open support contact
+                        </div>
+
+                    </div>
+
+                    <div>›</div>
+                </button>
+
+
+                <button
+                    class="contact-btn"
+                    onclick="showHelp(
+                        'Technical Support',
+                        'For technical problems, provide the page name, what happened, the approximate time of the problem and any non-sensitive error message you received.'
+                    )"
+                >
+                    <div class="contact-btn-icon">🛠️</div>
+
+                    <div class="contact-btn-info">
+
+                        <div class="contact-btn-title">
+                            Technical Support
+                        </div>
+
+                        <div class="contact-btn-sub">
+                            Website and account issues
+                        </div>
+
+                    </div>
+
+                    <div>›</div>
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- RESPONSIBLE PLAY -->
+    <div class="responsible">
+
+        <div class="responsible-title">
+            Responsible Play
+        </div>
+
+        <div class="responsible-text">
+            Betting should be treated as entertainment, not as a
+            guaranteed way to make money. Set limits, avoid chasing
+            losses and take a break whenever gambling stops being
+            enjoyable or controlled.
+        </div>
+
+        <button
+            class="responsible-btn"
+            onclick="showResponsiblePlay()"
+        >
+            LEARN MORE
+        </button>
+
+    </div>
+
+
+    <!-- SECURITY NOTICE -->
+    <div class="notice">
+
+        <strong>SECURITY:</strong>
+        JOSKEV BETS support will never need your password,
+        M-PESA PIN, OTP or other private authentication codes.
+        Keep sensitive credentials private.
+
+    </div>
+
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+
+        <a href="index.html" class="nav-item">
+            <span class="nav-icon">⌂</span>
+            <span>Home</span>
+        </a>
+
+        <a href="sports.html" class="nav-item">
+            <span class="nav-icon">⚽</span>
+            <span>Sports</span>
+        </a>
+
+        <a href="aviator.html" class="nav-item">
+            <span class="nav-icon">✈</span>
+            <span>Aviator</span>
+        </a>
+
+        <a href="mybets.html" class="nav-item">
+            <span class="nav-icon">🎟</span>
+            <span>My Bets</span>
+        </a>
+
+        <a href="profile.html" class="nav-item active">
+            <span class="nav-icon">●</span>
+            <span>Profile</span>
+        </a>
+
+    </nav>
+
+</div>
+
+
+<!-- HELP MODAL -->
+<div
+    class="modal"
+    id="helpModal"
+    onclick="closeOutside(event)"
+>
+
+    <div
+        class="modal-box"
+        onclick="event.stopPropagation()"
+    >
+
+        <div class="modal-header">
+
+            <div
+                class="modal-title"
+                id="modalTitle"
+            >
+                Help
+            </div>
+
+            <button
+                class="close"
+                onclick="closeHelp()"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div
+            class="modal-text"
+            id="modalText"
+        >
+            Help information.
+        </div>
+
+        <button
+            class="modal-button"
+            onclick="closeHelp()"
+        >
+            UNDERSTOOD
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   SUPABASE CONFIGURATION
+========================================================= */
+
+const SUPABASE_URL =
+    "https://aiybmpxulqyyvvavwohe.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+
+let supabaseClient = null;
+let currentSession = null;
+
+
+/* =========================================================
+   INITIALIZE SUPABASE
+========================================================= */
+
+function initializeSupabase(){
+
+    if(
+        !window.supabase ||
+        !SUPABASE_URL ||
+        !SUPABASE_PUBLISHABLE_KEY
+    ){
+
+        console.error(
+            "Supabase is not configured."
+        );
+
+        return false;
+    }
+
+    try{
+
+        supabaseClient =
+            window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+
+        return true;
+
+    }catch(error){
+
+        console.error(
+            "Supabase initialization error:",
+            error
+        );
+
+        return false;
+    }
+}
+
+
+/* =========================================================
+   AUTH CHECK
+========================================================= */
+
+async function checkAuth(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient.auth.getSession();
+
+        if(error){
+
+            console.warn(
+                "Session error:",
+                error
+            );
+
+            return;
+        }
+
+        if(!data.session){
+
+            window.location.href =
+                "index.html";
+
+            return;
+        }
+
+        currentSession =
+            data.session;
+
+        await loadWallet();
+
+    }catch(error){
+
+        console.warn(
+            "Authentication error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   LOAD WALLET
+========================================================= */
+
+async function loadWallet(){
+
+    if(
+        !supabaseClient ||
+        !currentSession
+    ){
+
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient
+            .from("wallets")
+            .select("balance_kes")
+            .eq(
+                "user_id",
+                currentSession.user.id
+            )
+            .maybeSingle();
+
+        if(error){
+
+            console.warn(
+                "Wallet error:",
+                error
+            );
+
+            return;
+        }
+
+        const balance =
+            data &&
+            data.balance_kes != null
+                ? Number(data.balance_kes)
+                : 0;
+
+        document.getElementById(
+            "balanceAmount"
+        ).textContent =
+            balance.toFixed(2);
+
+    }catch(error){
+
+        console.warn(
+            "Wallet loading error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   FAQ
+========================================================= */
+
+function toggleFaq(button){
+
+    const faq =
+        button.closest(".faq");
+
+    if(!faq){
+        return;
+    }
+
+    faq.classList.toggle("open");
+}
+
+
+/* =========================================================
+   HELP MODAL
+========================================================= */
+
+function showHelp(
+    title,
+    text
+){
+
+    document.getElementById(
+        "modalTitle"
+    ).textContent = title;
+
+    document.getElementById(
+        "modalText"
+    ).textContent = text;
+
+    document.getElementById(
+        "helpModal"
+    ).classList.add("show");
+}
+
+
+function closeHelp(){
+
+    document.getElementById(
+        "helpModal"
+    ).classList.remove("show");
+}
+
+
+function closeOutside(event){
+
+    if(
+        event.target.id ===
+        "helpModal"
+    ){
+
+        closeHelp();
+    }
+}
+
+
+/* =========================================================
+   RESPONSIBLE PLAY
+========================================================= */
+
+function showResponsiblePlay(){
+
+    showHelp(
+        "Responsible Play",
+        "Bet responsibly and only use money you can afford to lose. Set personal limits, avoid chasing losses and take breaks. If betting is becoming difficult to control, stop and seek appropriate support."
+    );
+}
+
+
+/* =========================================================
+   CONTACT SUPPORT
+========================================================= */
+
+function contactSupport(){
+
+    showHelp(
+        "Contact Support",
+        "Your JOSKEV BETS support channel can be connected here. When contacting support, provide a clear description of the issue and avoid sharing your password, M-PESA PIN or OTP."
+    );
+}
+
+
+/* =========================================================
+   WALLET
+========================================================= */
+
+function goWallet(){
+
+    window.location.href =
+        "wallet.html";
+}
+
+
+/* =========================================================
+   BACK BUTTON
+========================================================= */
+
+function goBack(){
+
+    if(
+        document.referrer &&
+        document.referrer.includes(
+            window.location.host
+        )
+    ){
+
+        history.back();
+
+    }else{
+
+        window.location.href =
+            "profile.html";
+    }
+}
+
+
+/* =========================================================
+   AUTH STATE LISTENER
+========================================================= */
+
+function listenForAuthChanges(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    supabaseClient.auth.onAuthStateChange(
+        function(event,session){
+
+            if(
+                event ===
+                "SIGNED_OUT"
+            ){
+
+                window.location.href =
+                    "index.html";
+
+                return;
+            }
+
+            if(session){
+
+                currentSession =
+                    session;
+            }
+
+        }
+    );
+}
+
+
+/* =========================================================
+   START APPLICATION
+========================================================= */
+
+async function startApp(){
+
+    if(!initializeSupabase()){
+        return;
+    }
+
+    listenForAuthChanges();
+
+    await checkAuth();
+}
+
+startApp();
+
+</script>
+
+</body>
+</html>

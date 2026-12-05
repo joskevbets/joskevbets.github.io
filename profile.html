@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#090d0f">
+
+<title>JOSKEV BETS — Profile</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#17222e;--top:#151f2a;--card:#243340;--field:#172330;--text:#f5f7f9;--muted:#aeb9c2;--yellow:#ffdf00;--green:#5b9416;--pink:#d91e5a}
+html,body{min-height:100%;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--text)}
+body{min-height:100vh}
+button,input{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+button{border:0;cursor:pointer}
+.app{width:100%;max-width:520px;min-height:100vh;min-height:100dvh;margin:auto;background:var(--bg);padding-bottom:82px;overflow:hidden}
+.topbar{height:57px;background:var(--top);display:flex;align-items:center;padding:0 14px;gap:12px}
+.hamburger{width:25px;height:24px;display:flex;flex-direction:column;justify-content:space-around;flex-shrink:0}
+.hamburger i{height:2px;width:24px;background:#dce3e8;display:block}
+.logo{font-size:22px;font-weight:900;font-style:italic;letter-spacing:-1.1px;color:var(--yellow);text-shadow:1px 1px 0 #314a9a,-1px -1px 0 #314a9a}
+.logo small{display:block;font-size:8px;line-height:5px;text-align:right;color:#6c86b5;letter-spacing:0;margin-top:-2px}
+.top-spacer{flex:1}
+.deposit-top{height:37px;min-width:92px;padding:0 17px;border-radius:12px;background:var(--yellow);color:#171f27;text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.top-icon{width:30px;height:32px;display:flex;align-items:center;justify-content:center;color:#f2f6f8;font-size:27px;text-decoration:none;line-height:1}
+.phone-line{height:32px;display:flex;justify-content:center;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:.2px}
+.user-dot{width:39px;height:29px;border-radius:0 0 20px 20px;background:#609719;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.content{padding:14px 20px 0}
+.balance-card{height:85px;border-radius:12px;background:var(--card);display:grid;grid-template-columns:1fr 1fr;align-items:center;margin-bottom:19px;padding:0 19px}
+.balance-side{display:flex;align-items:center;gap:11px;min-width:0}
+.balance-side:last-child{padding-left:8px}
+.balance-symbol{font-size:26px;color:#fff;line-height:1;flex-shrink:0}
+.balance-label{font-size:14px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.balance-value{font-size:18px;font-weight:800;white-space:nowrap}
+.promo-card{height:103px;border-radius:12px;background:var(--card);display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:12px 19px;margin-bottom:18px}
+.promo-item{min-width:0}
+.promo-item:first-child{border-right:2px solid #e6edf1;padding-right:12px}
+.promo-item:last-child{padding-left:15px}
+.promo-title{font-size:16px;font-weight:800;white-space:nowrap;letter-spacing:-.25px}
+.promo-link{height:35px;min-width:96px;margin-top:7px;padding:0 16px;border-radius:11px;background:#e8f0d8;color:#36521c;font-size:14px;font-weight:800}
+.deposit-card{background:var(--card);border-radius:12px;padding:19px 19px 17px;margin-bottom:18px}
+.deposit-heading{font-size:20px;font-weight:500;margin-bottom:5px}
+.deposit-subtitle{font-size:16px;color:var(--muted);margin-bottom:17px}
+.amount-box{height:72px;background:var(--field);border-radius:10px;display:grid;grid-template-columns:54px 1fr 54px;align-items:center;text-align:center;margin-bottom:9px}
+.amount-control{height:100%;background:transparent;color:#fff;font-size:23px;font-weight:800}
+.amount-input{width:100%;height:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;text-align:center;font-size:16px;font-weight:600}
+.amount-input::placeholder{color:#aab6c0;opacity:1}
+.deposit-hint{font-size:16px;color:var(--muted);line-height:1.35;margin-bottom:10px}
+.quick-amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:19px;margin:0 0 18px}
+.quick-amount{height:47px;border-radius:28px;background:#304b5d;color:#fff;font-size:16px;font-weight:800}
+.quick-amount:active{background:#426276}
+.payments{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.payment-link{height:46px;border-radius:10px;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap}
+.cashia{background:#d91e5a}
+.mpesa{background:#47790d}
+.payment-icon{font-size:20px;font-weight:900}
+.free-deposit{font-size:10px;color:#c43b65;background:#fff;border-radius:8px;padding:2px 6px;position:absolute;right:0;top:-9px;font-weight:800}
+.payment-wrap{position:relative}
+.tax-note{margin-top:12px;color:#d72b62;font-size:16px;font-weight:700}
+.withdraw-card{background:var(--card);border-radius:12px;padding:19px 19px 17px;margin:0 0 18px}
+.withdraw-heading{font-size:20px;font-weight:500;margin-bottom:5px}
+.withdraw-subtitle{font-size:16px;color:var(--muted);margin-bottom:17px}
+.withdraw-hint{font-size:14px;color:var(--muted);line-height:1.4;margin:0 0 14px}
+.withdraw-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.withdraw-link{height:46px;border-radius:10px;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap}
+.withdraw-cashia{background:#d91e5a}
+.withdraw-mpesa{background:#47790d}
+@media(max-width:390px){.withdraw-link{font-size:11px}}
+
+.status{display:none;margin:10px 20px;padding:10px 12px;border-radius:9px;font-size:12px;line-height:1.4}
+.status.show{display:block}
+.status.error{color:#ffb3b7;background:#321719;border:1px solid #713238}
+.status.success{color:#b7ffca;background:#102a18;border:1px solid #286b3d}
+.status.info{color:#a9e7ff;background:#15262f;border:1px solid #2c586b}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;height:80px;background:var(--top);border-top:1px solid #26333f;display:grid;grid-template-columns:repeat(5,1fr);z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-item{text-decoration:none;color:#aeb9c2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:500;min-width:0}
+.nav-icon{font-size:23px;line-height:1}
+.nav-item.active{color:#659b22}
+.nav-deposit{width:68px;height:68px;border-radius:50%;background:var(--yellow);color:#17212b;margin-top:-12px;border:4px solid var(--top);font-size:26px}
+.nav-deposit .nav-icon{font-size:25px}
+
+.transactions-card,.preferences-card,.support-card{
+  background:var(--card);border-radius:11px;margin-bottom:18px;overflow:hidden
+}
+.transactions-link{
+  min-height:102px;padding:18px 20px;display:flex;align-items:center;gap:15px;
+  text-decoration:none;color:var(--text)
+}
+.transactions-icon{font-size:21px;flex:0 0 30px}
+.transactions-copy,.preference-copy{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.transactions-copy strong,.preference-copy strong{font-size:17px;font-weight:750}
+.transactions-copy small,.preference-copy small{font-size:16px;color:var(--muted);line-height:1.35}
+.section-arrow{font-size:29px;color:#8997a1;line-height:1}
+.section-heading{padding:8px 25px 23px;display:flex;flex-direction:column;gap:7px}
+.section-heading strong{font-size:19px;font-weight:750}
+.section-heading span{font-size:16px;color:var(--muted);line-height:1.35}
+.preferences-card{padding:15px 24px}
+.preference-row{min-height:59px;display:flex;align-items:center;gap:12px}
+.preference-row+.preference-row{margin-top:3px}
+.preference-copy strong{font-size:18px}
+.preference-copy small{font-size:16px}
+.theme-toggle{background:transparent;color:#ffb900;font-size:29px;padding:3px 0 3px 12px}
+.switch{position:relative;display:inline-block;width:60px;height:27px;flex:0 0 60px}
+.switch input{opacity:0;width:0;height:0}
+.switch-track{position:absolute;inset:0;background:#c4c8cb;border-radius:20px;transition:.2s;cursor:pointer}
+.switch-track:before{content:"";position:absolute;width:19px;height:19px;left:4px;top:4px;background:#27333d;border-radius:50%;transition:.2s}
+.switch input:checked+.switch-track{background:#609719}
+.switch input:checked+.switch-track:before{transform:translateX(33px);background:#fff}
+.other-heading{padding-top:7px;padding-bottom:23px}
+.support-card{padding:23px 24px 10px}
+.support-title{font-size:18px;font-weight:750;margin-bottom:17px}
+.support-link{min-height:55px;display:flex;align-items:center;gap:13px;color:var(--text);text-decoration:none;font-size:16px}
+.support-link span:nth-child(2){flex:1}
+.support-icon{font-size:18px}
+.support-copy{display:flex;flex:1;flex-direction:column;gap:5px}
+.support-copy small{font-size:16px;color:var(--muted);font-weight:400}
+.support-copy strong{font-size:19px;color:var(--text);font-weight:400}
+.support-card .support-link{min-height:78px}
+.support-divider{height:1px;background:#344653;margin:9px 0 0}
+.signout-button{
+  display:block;width:100%;height:61px;text-align:left;background:transparent;
+  color:#659b22;font-size:17px;font-weight:400;padding:0
+}
+.app-version{
+  height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#aeb9c2;font-size:12px;gap:12px
+}
+.app-version span{display:block;width:58%;height:1px;background:#344653}
+@media(max-width:390px){
+  .transactions-link{padding-left:17px;padding-right:17px}
+  .section-heading{padding-left:20px;padding-right:20px}
+  .preferences-card,.support-card{padding-left:19px;padding-right:19px}
+  .transactions-copy small,.preference-copy small,.section-heading span,.support-link{font-size:14px}
+}
+.hidden-data{display:none!important}
+@media(max-width:390px){.content{padding-left:15px;padding-right:15px}.promo-title{font-size:14px}.quick-amounts{gap:10px}.payment-link{font-size:11px}.phone-line{font-size:16px}.balance-card{padding:0 13px}.balance-side{gap:8px}}
+@media(max-width:350px){.topbar{gap:8px;padding:0 10px}.logo{font-size:19px}.deposit-top{min-width:78px;padding:0 10px}.top-icon{font-size:23px}.promo-card{padding-left:12px;padding-right:12px}.promo-item:last-child{padding-left:9px}.promo-title{font-size:12px}}
+
+body.light-theme{--bg:#eef1f4;--top:#fff;--card:#fff;--field:#edf1f4;--text:#17222e;--muted:#667581}
+body.light-theme .topbar,body.light-theme .bottom-nav{border-color:#dce2e7}
+body.light-theme .balance-value,body.light-theme .deposit-heading,body.light-theme .withdraw-heading,
+body.light-theme .transactions-copy strong,body.light-theme .preference-copy strong,
+body.light-theme .section-heading strong,body.light-theme .support-title,body.light-theme .support-link{color:#17222e}
+body.light-theme .amount-input{color:#17222e}
+
+
+/* Professional spacing and typography refinement */
+html,body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{font-weight:400;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.topbar{height:60px;padding-left:16px;padding-right:16px;gap:13px}
+.logo{font-size:20px;font-weight:750;letter-spacing:-.8px}
+.deposit-top{font-size:13px;font-weight:600}
+.phone-line{
+  height:auto;min-height:57px;padding:9px 12px 13px;
+  gap:11px;font-size:16px;font-weight:500;letter-spacing:.15px;
+}
+.user-dot{width:36px;height:29px;font-size:16px}
+.content{padding:13px 20px 0}
+.balance-card{height:82px;margin-bottom:16px;padding:0 17px}
+.balance-label{font-size:12px;font-weight:550;margin-bottom:4px}
+.balance-value{font-size:16px;font-weight:650;letter-spacing:.1px}
+.balance-symbol{font-size:23px}
+.promo-card{height:96px;padding:11px 16px;margin-bottom:16px}
+.promo-title{font-size:14px;font-weight:650;letter-spacing:0}
+.promo-link{height:33px;min-width:88px;font-size:12px;font-weight:650;margin-top:6px}
+.deposit-card,.withdraw-card{padding:17px 17px 15px;margin-bottom:15px}
+.deposit-heading,.withdraw-heading{font-size:18px;font-weight:500;margin-bottom:5px}
+.deposit-subtitle,.withdraw-subtitle{font-size:14px;font-weight:400;line-height:1.45;margin-bottom:14px}
+.amount-box{height:65px;grid-template-columns:48px 1fr 48px;margin-bottom:8px}
+.amount-control{font-size:20px;font-weight:600}
+.amount-input{font-size:14px;font-weight:450}
+.deposit-hint{font-size:13px;line-height:1.45;margin-bottom:11px}
+.quick-amounts{gap:13px;margin-bottom:15px}
+.quick-amount{height:43px;font-size:14px;font-weight:650}
+.payment-link,.withdraw-link{height:43px;font-size:11.5px;font-weight:650;gap:6px}
+.payment-icon{font-size:17px;font-weight:650}
+.tax-note{font-size:14px;font-weight:550;margin-top:10px}
+.withdraw-hint{font-size:12px;margin-bottom:12px}
+.transactions-card,.preferences-card,.support-card{margin-bottom:15px}
+.transactions-link{min-height:88px;padding:15px 18px;gap:13px}
+.transactions-copy,.preference-copy{gap:4px}
+.transactions-copy strong,.preference-copy strong{font-size:15px;font-weight:600}
+.transactions-copy small,.preference-copy small{font-size:13px;font-weight:400;line-height:1.4}
+.section-heading{padding:7px 23px 17px;gap:5px}
+.section-heading strong{font-size:16px;font-weight:600}
+.section-heading span{font-size:13px;line-height:1.45}
+.preferences-card{padding:13px 20px}
+.preference-row{min-height:54px}
+.preference-copy strong{font-size:15px;font-weight:600}
+.preference-copy small{font-size:13px}
+.theme-toggle{font-size:25px}
+.switch{transform:scale(.92);transform-origin:right center}
+.other-heading{padding-top:6px;padding-bottom:17px}
+.support-card{padding:19px 20px 9px}
+.support-title{font-size:15px;font-weight:600;margin-bottom:12px}
+.support-card .support-link{min-height:65px}
+.support-link{font-size:14px;font-weight:400}
+.support-copy{gap:4px}
+.support-copy small{font-size:13px}
+.support-copy strong{font-size:15px;font-weight:450}
+.support-divider{margin-top:7px}
+.signout-button{height:52px;font-size:14px;font-weight:500}
+.app-version{height:52px;font-size:11px}
+.bottom-nav{height:74px}
+.nav-item{font-size:11px;font-weight:450;gap:4px}
+.nav-icon{font-size:21px}
+.nav-deposit{width:62px;height:62px;font-size:23px}
+.status{font-size:11px}
+@media(max-width:390px){
+  .content{padding-left:15px;padding-right:15px}
+  .phone-line{font-size:15px}
+  .balance-card{padding:0 12px}
+  .balance-side{gap:8px}
+  .promo-title{font-size:12px}
+  .quick-amounts{gap:9px}
+  .payment-link,.withdraw-link{font-size:10.5px}
+  .transactions-link{padding-left:15px;padding-right:15px}
+  .section-heading{padding-left:19px;padding-right:19px}
+  .preferences-card,.support-card{padding-left:16px;padding-right:16px}
+}
+
+</style>
+</head>
+
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="hamburger" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="logo">JOSKEV BETS<small>.com</small></div>
+    <div class="top-spacer"></div>
+    <a href="#depositAmount" class="deposit-top" onclick="scrollToDeposit(event)">Deposit</a>
+    <a href="sports.html" class="top-icon" aria-label="Search">⌕</a>
+    <a href="help.html" class="top-icon" aria-label="Notifications">♧</a>
+  </header>
+
+  <div class="phone-line">
+    <span class="user-dot">♙</span>
+    <span id="profilePhone">Loading...</span>
+  </div>
+
+  <main class="content">
+    <section class="balance-card">
+      <div class="balance-side">
+        <span class="balance-symbol">♧</span>
+        <div><div class="balance-label">Balance</div><div class="balance-value">KES <span id="topBalance">0.00</span></div></div>
+      </div>
+      <div class="balance-side">
+        <span class="balance-symbol">♔</span>
+        <div><div class="balance-label">Bonus</div><div class="balance-value">KES 0.00</div></div>
+      </div>
+    </section>
+
+    <section class="promo-card">
+      <div class="promo-item">
+        <div class="promo-title">Freebets &amp; Promotions</div>
+        <button class="promo-link" type="button" onclick="openPromotions()">View all</button>
+      </div>
+      <div class="promo-item">
+        <div class="promo-title">Jackpot Streaks</div>
+        <button class="promo-link" type="button" onclick="openPromotions()">View all</button>
+      </div>
+    </section>
+
+    <section class="deposit-card">
+      <div class="deposit-heading">Deposit</div>
+      <div class="deposit-subtitle">Send money into your JOSKEV BETS account</div>
+
+      <div class="amount-box">
+        <button class="amount-control" type="button" aria-label="Decrease amount" onclick="changeDepositAmount(-1)">−</button>
+        <input id="depositAmount" class="amount-input" type="number" min="1" step="1" placeholder="Enter amount to deposit" inputmode="numeric">
+        <button class="amount-control" type="button" aria-label="Increase amount" onclick="changeDepositAmount(1)">+</button>
+      </div>
+      <div class="deposit-hint">Minimum KES 1. All transactions are subject to 5% tax.</div>
+
+      <div class="quick-amounts">
+        <button class="quick-amount" type="button" onclick="setDepositAmount(100)">+100</button>
+        <button class="quick-amount" type="button" onclick="setDepositAmount(200)">+200</button>
+        <button class="quick-amount" type="button" onclick="setDepositAmount(500)">+500</button>
+        <button class="quick-amount" type="button" onclick="setDepositAmount(1000)">+1000</button>
+      </div>
+
+      <div class="payments">
+        <div class="payment-wrap">
+          <span class="free-deposit">Free Deposits</span>
+          <a class="payment-link cashia" href="#" onclick="showCashiaUnavailable(event)"><span class="payment-icon">◉</span>Deposit with Cashia</a>
+        </div>
+        <a class="payment-link mpesa" href="#" onclick="makeDeposit(event)"><span class="payment-icon">♧</span>Deposit with Mpesa</a>
+      </div>
+      <div class="tax-note">Cashia 100 ni 100! *Gaming tax applies</div>
+    </section>
+
+    <section class="withdraw-card">
+      <div class="withdraw-heading">Withdraw</div>
+      <div class="withdraw-subtitle">Withdraw money from your JOSKEV BETS account</div>
+
+      <div class="amount-box">
+        <button class="amount-control" type="button" aria-label="Decrease withdrawal amount" onclick="changeWithdrawAmount(-10)">−</button>
+        <input id="withdrawAmount" class="amount-input" type="number" min="1" step="10" placeholder="Enter amount to withdraw" inputmode="numeric">
+        <button class="amount-control" type="button" aria-label="Increase withdrawal amount" onclick="changeWithdrawAmount(10)">+</button>
+      </div>
+      <div class="withdraw-hint">Choose your preferred withdrawal method below.</div>
+
+      <div class="withdraw-actions">
+        <a class="withdraw-link withdraw-cashia" href="#" onclick="showWithdrawalUnavailable(event)"><span class="payment-icon">◉</span>Withdraw with Cashia</a>
+        <a class="withdraw-link withdraw-mpesa" href="#" onclick="showWithdrawalUnavailable(event)"><span class="payment-icon">♧</span>Withdraw with Mpesa</a>
+      </div>
+    </section>
+
+    <section class="transactions-card">
+      <a href="transactions.html" class="transactions-link">
+        <span class="transactions-icon">🟢</span>
+        <span class="transactions-copy">
+          <strong>My Transactions</strong>
+          <small>View all your debits and credits</small>
+        </span>
+        <span class="section-arrow">›</span>
+      </a>
+    </section>
+
+    <div class="section-heading">
+      <strong>Preferences</strong>
+      <span>Customise your experience</span>
+    </div>
+
+    <section class="preferences-card">
+      <div class="preference-row">
+        <span class="preference-copy">
+          <strong>Display</strong>
+          <small>Switch between light theme and dark theme</small>
+        </span>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">☀️</button>
+      </div>
+      <div class="preference-row">
+        <span class="preference-copy">
+          <strong>Data Saver</strong>
+          <small>Turn on to save data bundles</small>
+        </span>
+        <label class="switch">
+          <input type="checkbox" id="dataSaverToggle">
+          <span class="switch-track"></span>
+        </label>
+      </div>
+    </section>
+
+    <div class="section-heading other-heading">
+      <strong>Other Info &amp; Preferences</strong>
+      <span>Information that is critical in managing your account</span>
+    </div>
+
+    <section class="support-card">
+      <div class="support-title">Support</div>
+      <a class="support-link" href="livechat.html">
+        <span class="support-icon">▣</span>
+        <span>Live Chat</span>
+        <span class="section-arrow">›</span>
+      </a>
+      <a class="support-link" href="delete-account.html">
+        <span class="support-copy">
+          <small>Delete</small>
+          <strong>Delete Account</strong>
+        </span>
+        <span class="section-arrow">›</span>
+      </a>
+      <a class="support-link" href="responsible-gaming.html">
+        <span class="support-copy">
+          <small>Responsible Gaming</small>
+          <strong>Responsible Gaming</strong>
+        </span>
+        <span class="section-arrow">›</span>
+      </a>
+      <div class="support-divider"></div>
+      <button id="logoutBtn" class="signout-button" type="button" onclick="logout()">Sign Out</button>
+      <div class="app-version"><span></span>Betika Mobile v6.0.1</div>
+    </section>
+  </main>
+
+  <div id="status" class="status"></div>
+
+  <!-- Existing data targets retained for the current Supabase code. -->
+  <div class="hidden-data">
+    <span id="profileName">JOSKEV BETS User</span><span id="avatar">J</span>
+    <span id="profileId">—</span><span id="detailName">—</span><span id="detailPhone">—</span>
+    <span id="detailEmail">—</span><span id="detailCreated">—</span>
+    <span id="totalBets">0</span><span id="wonBets">0</span><span id="openBets">0</span>
+    <button id="logoutBtn" onclick="logout()">LOG OUT</button>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">⌂</span><span>Home</span></a>
+    <a href="sports.html" class="nav-item"><span class="nav-icon">⊙</span><span>Live (155)</span></a>
+    <a href="#depositAmount" class="nav-item" onclick="scrollToDeposit(event)"><span class="nav-deposit nav-icon">▣</span></a>
+    <a href="mybets.html" class="nav-item"><span class="nav-icon">▤</span><span>My Bets</span></a>
+    <a href="profile.html" class="nav-item active"><span class="nav-icon">♙</span><span>Profile</span></a>
+  </nav>
+</div>
+
+<script>
+function setDepositAmount(amount){
+  const input=document.getElementById("depositAmount");
+  input.value=amount;
+}
+function changeDepositAmount(delta){
+  const input=document.getElementById("depositAmount");
+  const current=Number(input.value)||0;
+  input.value=Math.max(0,current+delta);
+}
+function changeWithdrawAmount(delta){
+  const input=document.getElementById("withdrawAmount");
+  const current=Number(input.value)||0;
+  input.value=Math.max(0,current+delta);
+}
+
+document.getElementById("dataSaverToggle")?.addEventListener("change",function(){
+  document.documentElement.dataset.dataSaver=this.checked?"on":"off";
+});
+document.getElementById("themeToggle")?.addEventListener("click",function(){
+  const light=document.body.classList.toggle("light-theme");
+  this.textContent=light?"🌙":"☀️";
+});
+</script>
+
+<script>
+
+/* =========================================================
+   SUPABASE CONFIG
+========================================================= */
+
+const SUPABASE_URL =
+    "https://aiybmpxulqyyvvavwohe.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+
+let supabaseClient = null;
+let currentSession = null;
+let currentRegisteredPhone = "";
+let walletRealtimeChannel = null;
+
+
+/* =========================================================
+   INITIALIZE
+========================================================= */
+
+function initializeSupabase(){
+
+    if(
+        !window.supabase ||
+        !SUPABASE_URL ||
+        !SUPABASE_PUBLISHABLE_KEY
+    ){
+
+        showStatus(
+            "Supabase connection is not configured.",
+            "error"
+        );
+
+        return false;
+    }
+
+    try{
+
+        supabaseClient =
+            window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+
+        return true;
+
+    }catch(error){
+
+        console.error(
+            "Supabase initialization error:",
+            error
+        );
+
+        showStatus(
+            "Unable to initialize Supabase.",
+            "error"
+        );
+
+        return false;
+    }
+}
+
+
+/* =========================================================
+   STATUS
+========================================================= */
+
+function showStatus(message,type="info"){
+
+    const box =
+        document.getElementById("status");
+
+    box.textContent =
+        message;
+
+    box.className =
+        "status show " + type;
+
+    clearTimeout(
+        showStatus.timer
+    );
+
+    showStatus.timer =
+        setTimeout(
+            () => {
+                box.className =
+                    "status";
+            },
+            6000
+        );
+}
+
+
+/* =========================================================
+   AUTH
+========================================================= */
+
+async function checkAuth(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+        /*
+         * getSession() reads the locally stored session. It does not by
+         * itself prove that the access token is still accepted by Supabase.
+         * Refresh it first so all database and Edge Function requests use
+         * a newly issued access token from this project.
+         */
+        const {
+            data: storedData,
+            error: storedError
+        } = await supabaseClient.auth.getSession();
+
+        if(storedError){
+            throw storedError;
+        }
+
+        if(!storedData?.session){
+            window.location.replace("login.html");
+            return;
+        }
+
+        let session = storedData.session;
+
+        const {
+            data: refreshedData,
+            error: refreshError
+        } = await supabaseClient.auth.refreshSession();
+
+        if(refreshError || !refreshedData?.session){
+            console.error("Session refresh failed:", refreshError);
+            await supabaseClient.auth.signOut();
+            showStatus(
+                "Your login session has expired or is invalid. Please sign in again.",
+                "error"
+            );
+            setTimeout(() => window.location.replace("login.html"), 1200);
+            return;
+        }
+
+        session = refreshedData.session;
+
+        /*
+         * Confirm the refreshed token is accepted by Supabase Auth before
+         * making profile, wallet, bets, or deposit requests.
+         */
+        const {
+            data: userData,
+            error: userError
+        } = await supabaseClient.auth.getUser(session.access_token);
+
+        if(userError || !userData?.user){
+            console.error("Supabase rejected the refreshed access token:", userError);
+            await supabaseClient.auth.signOut();
+            showStatus(
+                "Supabase could not verify your login. Please sign in again.",
+                "error"
+            );
+            setTimeout(() => window.location.replace("login.html"), 1200);
+            return;
+        }
+
+        currentSession = {
+            ...session,
+            user: userData.user
+        };
+
+        // Start listening for this user's wallet changes before the first load.
+        subscribeToWalletUpdates();
+
+        await loadProfile();
+        await loadWallet();
+        await loadBetStats();
+
+    }catch(error){
+        console.error("Auth error:", error);
+        showStatus(
+            "Unable to verify your account session. Please sign in again.",
+            "error"
+        );
+    }
+}
+
+
+/* =========================================================
+   PROFILE
+========================================================= */
+
+async function loadProfile(){
+
+    if(
+        !supabaseClient ||
+        !currentSession
+    ){
+        return;
+    }
+
+    const user =
+        currentSession.user;
+
+    let profile = null;
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient
+            .from("profiles")
+            .select("*")
+            .eq(
+                "id",
+                user.id
+            )
+            .maybeSingle();
+
+        if(error){
+
+            console.warn(
+                "Profile query:",
+                error
+            );
+
+        }else{
+
+            profile =
+                data;
+        }
+
+    }catch(error){
+
+        console.warn(
+            "Profile loading error:",
+            error
+        );
+    }
+
+
+    /*
+     * Use profile data where available.
+     * Fall back to Supabase auth metadata.
+     */
+
+    const metadata =
+        user.user_metadata || {};
+
+    const name =
+        profile?.full_name ||
+        profile?.name ||
+        metadata.full_name ||
+        metadata.name ||
+        "JOSKEV BETS User";
+
+    const phone =
+        profile?.phone_number ||
+        profile?.phone ||
+        metadata.phone_number ||
+        metadata.phone ||
+        user.phone ||
+        "Phone not available";
+
+    currentRegisteredPhone =
+        phone && phone !== "Phone not available"
+            ? String(phone)
+            : "";
+
+    const email =
+        profile?.email ||
+        metadata.email ||
+        user.email ||
+        "Email not available";
+
+
+    document.getElementById(
+        "profileName"
+    ).textContent =
+        name;
+
+    const phoneDigits = String(phone || "").replace(/\D/g, "");
+    let formattedPhone = phone;
+
+    if (phoneDigits.startsWith("254") && phoneDigits.length === 12) {
+        formattedPhone = "(254) " + phoneDigits.slice(3, 6) + "-" + phoneDigits.slice(6);
+    } else if (phoneDigits.startsWith("0") && phoneDigits.length === 10) {
+        formattedPhone = "(254) " + phoneDigits.slice(1, 4) + "-" + phoneDigits.slice(4);
+    }
+
+    document.getElementById(
+        "profilePhone"
+    ).textContent =
+        formattedPhone;
+
+    document.getElementById(
+        "detailName"
+    ).textContent =
+        name;
+
+    document.getElementById(
+        "detailPhone"
+    ).textContent =
+        phone;
+
+    document.getElementById(
+        "detailEmail"
+    ).textContent =
+        email;
+
+    document.getElementById(
+        "profileId"
+    ).textContent =
+        shortenId(user.id);
+
+
+    if(user.created_at){
+
+        const created =
+            new Date(
+                user.created_at
+            );
+
+        if(!Number.isNaN(
+            created.getTime()
+        )){
+
+            document.getElementById(
+                "detailCreated"
+            ).textContent =
+                created.toLocaleDateString(
+                    "en-KE",
+                    {
+                        day:"2-digit",
+                        month:"short",
+                        year:"numeric"
+                    }
+                );
+        }
+    }
+
+
+    const firstLetter =
+        String(name)
+            .trim()
+            .charAt(0)
+            .toUpperCase();
+
+    document.getElementById(
+        "avatar"
+    ).textContent =
+        firstLetter || "J";
+}
+
+
+/* =========================================================
+   SHORT ID
+========================================================= */
+
+function shortenId(id){
+
+    if(!id){
+        return "—";
+    }
+
+    return (
+        id.substring(0,8) +
+        "..." +
+        id.substring(
+            id.length - 4
+        )
+    );
+}
+
+
+/* =========================================================
+   WALLET
+========================================================= */
+
+async function loadWallet(){
+
+    if(
+        !supabaseClient ||
+        !currentSession
+    ){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient
+            .from("wallets")
+            .select("balance_kes")
+            .eq(
+                "user_id",
+                currentSession.user.id
+            )
+            .maybeSingle();
+
+        if(error){
+
+            console.warn(
+                "Wallet query:",
+                error
+            );
+
+            return;
+        }
+
+        const balance =
+            data?.balance_kes != null
+                ? Number(
+                    data.balance_kes
+                )
+                : 0;
+
+        document.getElementById(
+            "topBalance"
+        ).textContent =
+            balance.toFixed(2);
+
+    }catch(error){
+
+        console.warn(
+            "Wallet loading error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   SUPABASE REALTIME WALLET UPDATES
+========================================================= */
+
+function subscribeToWalletUpdates(){
+
+    if(!supabaseClient || !currentSession?.user?.id){
+        return;
+    }
+
+    // Remove an older channel if the user session changes.
+    if(walletRealtimeChannel){
+        supabaseClient.removeChannel(walletRealtimeChannel);
+        walletRealtimeChannel = null;
+    }
+
+    const userId = currentSession.user.id;
+
+    walletRealtimeChannel = supabaseClient
+        .channel(`wallet-updates-${userId}`)
+        .on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: "wallets",
+                filter: `user_id=eq.${userId}`
+            },
+            async (payload) => {
+                console.log("Wallet database change received:", payload.eventType);
+
+                // Read the current database value rather than trusting a stale UI value.
+                await loadWallet();
+            }
+        )
+        .subscribe((status, error) => {
+            console.log("Wallet Realtime subscription:", status);
+            if(error){
+                console.error("Wallet Realtime subscription error:", error);
+            }
+        });
+}
+
+
+/* =========================================================
+   BET STATISTICS
+========================================================= */
+
+async function loadBetStats(){
+
+    /*
+     * This attempts to read a bets table if it exists.
+     * If your current database does not have one yet,
+     * the profile safely remains at zero.
+     */
+
+    if(
+        !supabaseClient ||
+        !currentSession
+    ){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient
+            .from("bets")
+            .select("*")
+            .eq(
+                "user_id",
+                currentSession.user.id
+            )
+            .limit(1000);
+
+        if(error){
+
+            console.warn(
+                "Bet statistics unavailable:",
+                error
+            );
+
+            return;
+        }
+
+        if(!data){
+            return;
+        }
+
+        let won = 0;
+        let open = 0;
+
+        data.forEach(
+            bet => {
+
+                const status =
+                    String(
+                        bet.status ??
+                        ""
+                    ).toLowerCase();
+
+                if(
+                    status === "won" ||
+                    status === "win" ||
+                    status === "winning"
+                ){
+
+                    won++;
+
+                }else if(
+                    status === "open" ||
+                    status === "pending" ||
+                    status === "active"
+                ){
+
+                    open++;
+                }
+            }
+        );
+
+        document.getElementById(
+            "totalBets"
+        ).textContent =
+            data.length;
+
+        document.getElementById(
+            "wonBets"
+        ).textContent =
+            won;
+
+        document.getElementById(
+            "openBets"
+        ).textContent =
+            open;
+
+    }catch(error){
+
+        console.warn(
+            "Bet stats error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+function scrollToDeposit(event){
+    if(event) event.preventDefault();
+    const amountInput = document.getElementById("depositAmount");
+    amountInput?.scrollIntoView({behavior:"smooth",block:"center"});
+    setTimeout(() => amountInput?.focus({preventScroll:true}), 250);
+}
+
+function showCashiaUnavailable(event){
+    if(event) event.preventDefault();
+    showStatus("Cashia deposits are not connected yet. Please use M-PESA.", "info");
+}
+
+function showWithdrawalUnavailable(event){
+    if(event) event.preventDefault();
+    showStatus("Withdrawals are not connected yet.", "info");
+}
+
+function normalizeKenyanPhone(value){
+    let phone = String(value || "").trim().replace(/[\s-]/g,"");
+
+    if(phone.startsWith("+254")) return phone;
+    if(phone.startsWith("254") && phone.length === 12) return "+" + phone;
+    if((phone.startsWith("07") || phone.startsWith("01")) && phone.length === 10){
+        return "+254" + phone.substring(1);
+    }
+    if((phone.startsWith("7") || phone.startsWith("1")) && phone.length === 9){
+        return "+254" + phone;
+    }
+    return null;
+}
+
+async function makeDeposit(event){
+    if(event) event.preventDefault();
+
+    if(!supabaseClient || !currentSession || !currentSession.access_token){
+        showStatus("Your login session is missing or invalid. Please sign in again.", "error");
+        return;
+    }
+
+    const amountInput = document.getElementById("depositAmount");
+    const amount = Number(amountInput?.value);
+    const phone = normalizeKenyanPhone(currentRegisteredPhone);
+
+    if(!Number.isFinite(amount) || amount < 1){
+        showStatus("Enter a valid deposit amount. Minimum deposit is KES 1.", "error");
+        amountInput?.focus();
+        return;
+    }
+
+    if(!phone || !/^\+254[17]\d{8}$/.test(phone)){
+        showStatus("A valid registered Kenyan phone number was not found on your account. Update your profile phone number before depositing.", "error");
+        return;
+    }
+
+    const depositLinks = document.querySelectorAll(".payment-link.mpesa");
+    depositLinks.forEach(link => link.setAttribute("aria-disabled","true"));
+    const originalText = depositLinks[0]?.textContent || "Deposit with Mpesa";
+    if(depositLinks[0]) depositLinks[0].textContent = "Processing...";
+
+    try{
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/create-deposit`, {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "apikey":SUPABASE_PUBLISHABLE_KEY,
+                "Authorization":`Bearer ${currentSession.access_token}`
+            },
+            body:JSON.stringify({
+                amount,
+                phone,
+                paymentMethod:"M-PESA"
+            })
+        });
+
+        let result = {};
+        try { result = await response.json(); } catch { result = {}; }
+
+        if(!response.ok){
+            throw new Error(
+                result.message ||
+                result.error ||
+                result.details ||
+                `Deposit request failed (${response.status}).`
+            );
+        }
+
+        showStatus(
+            result.message || "M-PESA payment request sent to your registered phone. Complete the payment on your phone.",
+            "success"
+        );
+
+        // Keep the selected amount visible in the profile, as requested.
+        setTimeout(async () => {
+            await loadWallet();
+        }, 2500);
+
+    }catch(error){
+        console.error("Deposit error:", error);
+        showStatus(error.message || "Could not create the M-PESA deposit request.", "error");
+    }finally{
+        depositLinks.forEach(link => link.removeAttribute("aria-disabled"));
+        if(depositLinks[0]) depositLinks[0].textContent = originalText;
+    }
+}
+
+function openMyBets(){
+
+    window.location.href =
+        "mybets.html";
+}
+
+function openPromotions(){
+
+    window.location.href =
+        "promotions.html";
+}
+
+function openHelp(){
+
+    window.location.href =
+        "help.html";
+}
+
+
+/* =========================================================
+   RESPONSIBLE PLAY
+========================================================= */
+
+function showResponsibleNotice(){
+
+    showStatus(
+        "Only bet what you can afford to lose. Keep your activity controlled and take breaks when needed.",
+        "info"
+    );
+}
+
+
+/* =========================================================
+   LOGOUT
+========================================================= */
+
+async function logout(){
+
+    if(!supabaseClient){
+
+        window.location.href =
+            "index.html";
+
+        return;
+    }
+
+    const button =
+        document.getElementById(
+            "logoutBtn"
+        );
+
+    button.disabled = true;
+
+    button.textContent =
+        "Signing Out...";
+
+    try{
+
+        const {
+            error
+        } =
+        await supabaseClient.auth.signOut();
+
+        if(error){
+
+            throw error;
+        }
+
+        window.location.href =
+            "index.html";
+
+    }catch(error){
+
+        console.error(
+            "Logout error:",
+            error
+        );
+
+        button.disabled = false;
+
+        button.textContent =
+            "Sign Out";
+
+        showStatus(
+            "Could not log out. Please try again.",
+            "error"
+        );
+    }
+}
+
+
+/* =========================================================
+   AUTH STATE
+========================================================= */
+
+function listenForAuthChanges(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    supabaseClient.auth.onAuthStateChange(
+        (event,session) => {
+
+           if(event === "SIGNED_OUT"){
+
+    if(walletRealtimeChannel){
+        supabaseClient.removeChannel(walletRealtimeChannel);
+        walletRealtimeChannel = null;
+    }
+
+    window.location.replace("login.html");
+
+    return;
+}
+
+            if(session){
+
+                currentSession =
+                    session;
+            }
+        }
+    );
+}
+
+
+/* =========================================================
+   START
+========================================================= */
+
+async function startApp(){
+
+    if(!initializeSupabase()){
+        return;
+    }
+
+    listenForAuthChanges();
+
+    await checkAuth();
+}
+
+startApp();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15212d">
+<title>Register | JOSKEV BETS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#101b25;
+  --panel:#192936;
+  --field:#223644;
+  --field-border:#314957;
+  --text:#f5f7f9;
+  --muted:#aab7c1;
+  --green:#65b52e;
+  --green-dark:#4b9220;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{
+  min-height:100vh;min-height:100dvh;
+  background:radial-gradient(ellipse at 50% 0%,rgba(70,117,54,.15),transparent 42%),var(--bg);
+}
+button,input{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+.page{
+  width:100%;max-width:480px;min-height:100vh;min-height:100dvh;
+  margin:auto;padding:env(safe-area-inset-top) 22px env(safe-area-inset-bottom);
+  display:flex;flex-direction:column;
+}
+.topbar{
+  height:58px;display:grid;grid-template-columns:42px 1fr 42px;
+  align-items:center;flex-shrink:0;
+}
+.back{
+  width:38px;height:38px;border:0;border-radius:50%;
+  background:rgba(255,255,255,.055);color:#f4f7fa;
+  font-size:29px;font-weight:300;line-height:1;cursor:pointer;
+  display:grid;place-items:center;
+}
+.topbar h1{text-align:center;font-size:16px;font-weight:700;letter-spacing:.2px}
+.spacer{width:42px}
+.brand{
+  display:flex;align-items:center;justify-content:center;
+  padding:24px 0 22px;min-height:104px;
+}
+.brand-mark{
+  font-size:30px;font-weight:1000;font-style:italic;letter-spacing:-1.8px;
+  color:#ffdf00;text-shadow:2px 2px 0 #253d9b,-1px -1px 0 #253d9b,
+  1px -1px 0 #253d9b,-1px 1px 0 #253d9b,2px 3px 2px rgba(0,0,0,.45)
+}
+.brand-mark span{font-size:13px;color:#fff;vertical-align:top;margin-left:3px;letter-spacing:0}
+main{
+  flex:1;background:linear-gradient(180deg,rgba(30,48,62,.98),rgba(24,40,53,.98));
+  border:1px solid rgba(255,255,255,.065);border-radius:18px;
+  padding:25px 22px 20px;box-shadow:0 18px 45px rgba(0,0,0,.18);
+}
+.intro{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 23px}
+#authForm{display:block}
+.field{margin-bottom:19px}
+label.field-label{display:block;font-size:13px;font-weight:700;letter-spacing:.15px;margin-bottom:8px;color:#e9eef2}
+.input-wrap{position:relative}
+input[type=text],input[type=tel],input[type=password]{
+  display:block;width:100%;height:52px;border:1px solid var(--field-border);
+  border-radius:10px;background:var(--field);color:#fff;
+  padding:0 14px;font-size:15px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s;
+}
+input::placeholder{color:#83939e}
+input:focus{border-color:var(--green);background:#263c49;box-shadow:0 0 0 3px rgba(101,181,46,.12)}
+.hint{font-size:11.5px;color:#8798a4;margin-top:7px}
+.password-input{padding-right:68px!important}
+.toggle{
+  position:absolute;right:9px;top:50%;transform:translateY(-50%);
+  border:0;border-radius:7px;background:transparent;color:#b8d99e;
+  font-size:12px;font-weight:750;padding:8px 9px;cursor:pointer;
+}
+.terms{
+  display:flex;align-items:flex-start;gap:11px;margin:5px 0 19px;
+  color:#aebbc4;font-size:12px;line-height:1.55;cursor:pointer;
+}
+.terms input{
+  appearance:none;flex:0 0 19px;width:19px;height:19px;
+  border:1px solid #526675;border-radius:5px;background:#223644;
+  cursor:pointer;position:relative;margin-top:1px;
+}
+.terms input:checked{background:var(--green);border-color:var(--green)}
+.terms input:checked:after{
+  content:"✓";position:absolute;inset:0;display:grid;place-items:center;
+  color:#fff;font-size:14px;font-weight:900;
+}
+.terms a{color:#8fd45b;text-decoration:none;font-weight:700}
+.submit{
+  width:100%;height:51px;border:0;border-radius:10px;
+  background:#30414d;color:#aeb9c1;font-size:14px;font-weight:800;
+  letter-spacing:.3px;cursor:not-allowed;margin:0 0 17px;
+  transition:background .2s ease,transform .15s ease,box-shadow .2s ease,color .2s ease;
+}
+.submit.ready{
+  background:var(--green);color:#fff;cursor:pointer;
+  box-shadow:0 7px 18px rgba(101,181,46,.2);
+}
+.submit.ready:active{background:var(--green-dark);transform:translateY(1px)}
+.submit:disabled{opacity:.72;cursor:wait;box-shadow:none}
+.status{
+  display:none;padding:11px 12px;border-radius:9px;margin:0 0 16px;
+  font-size:12.5px;line-height:1.5;
+}
+.status.show{display:block}
+.status.error{color:#ffc0c0;background:rgba(255,75,75,.09);border:1px solid rgba(255,100,100,.23)}
+.status.success{color:#c8f2a7;background:rgba(96,155,24,.13);border:1px solid rgba(96,155,24,.3)}
+.bottom-link{text-align:center;font-size:13px;margin:3px 0 0;color:var(--muted)}
+.bottom-link a{color:#fff;text-decoration:none;font-weight:750;margin-left:3px}
+.country{
+  display:flex;justify-content:center;align-items:center;margin-top:auto;
+  padding:23px 0 9px;font-size:12px;font-weight:600;gap:9px;color:#aab7c1;
+}
+.country-pill{
+  display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.06);border-radius:22px;padding:6px 10px;font-size:11px;color:#e2e8ec;
+}
+footer{text-align:center;color:#63727d;font-size:10px;padding:4px 0 12px}
+.loader{
+  display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:7px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:380px){
+  .page{padding-left:15px;padding-right:15px}
+  main{padding:21px 17px 18px}
+  .brand{min-height:88px;padding:17px 0}
+}
+@media(max-height:700px){
+  .brand{min-height:75px;padding:12px 0}
+  main{padding-top:19px;padding-bottom:16px}
+  .field{margin-bottom:14px}
+  .country{padding-top:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <button class="back" type="button" aria-label="Go back" onclick="history.length>1?history.back():location.href='login.html'">‹</button>
+    <h1>Register</h1>
+    <div class="spacer"></div>
+  </header>
+
+  <div class="brand" aria-label="JOSKEV BETS">
+    <div class="brand-mark">JOSKEV<span>BETS</span></div>
+  </div>
+
+  <main>
+    <p class="intro">Create your JOSKEV BETS account using your phone number and a secure password.</p>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <form id="authForm">
+      <div class="field">
+        <label class="field-label" for="phone">Phone Number</label>
+        <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712 345678" required>
+        <p class="hint">Enter your phone number</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="password">Password</label>
+        <div class="input-wrap">
+          <input class="password-input" id="password" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="toggle" id="togglePassword" type="button">Show</button>
+        </div>
+        <p class="hint">Enter your password</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="confirmPassword">Confirm Password</label>
+        <div class="input-wrap">
+          <input class="password-input" id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="toggle" id="toggleConfirm" type="button">Show</button>
+        </div>
+        <p class="hint">Confirm your password</p>
+      </div>
+
+      <label class="terms">
+        <input id="agreeTerms" type="checkbox" required>
+        <span>By clicking Register you confirm to have read in detail, understood and agreed to the <a href="terms.html">Terms and Conditions</a>, the <a href="privacy.html">Privacy policy</a> and also that you are over 18 years of age.</span>
+      </label>
+
+      <button class="submit" id="submitButton" type="submit">Register</button>
+    </form>
+
+    <p class="bottom-link">Already have an account? <a href="login.html">Login here</a></p>
+  </main>
+
+  <div class="country">
+    <span>You are using Joskev Bets</span>
+    <span class="country-pill"><span>🇰🇪</span> Kenya</span>
+  </div>
+  <footer>© <span id="year"></span> JOSKEV BETS</footer>
+</div>
+
+<script>
+const SUPABASE_URL = "https://aiybmpxulqyyvvavwohe.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+const PHONE_AUTH_FUNCTION_URL = SUPABASE_URL + "/functions/v1/phone-auth";
+let supabaseClient = null;
+let authMode = "signup";
+const $ = id => document.getElementById(id);
+
+function showStatus(message,type="error"){
+  const box=$("status");
+  box.textContent=message;
+  box.className="status show "+type;
+}
+
+function initializeSupabase(){
+
+  /*
+    IMPORTANT FIX:
+
+    The previous version compared your actual key
+    against itself and therefore always rejected it.
+
+    We only check that the values exist.
+  */
+
+  if(
+    !SUPABASE_URL ||
+    !SUPABASE_PUBLISHABLE_KEY
+  ){
+
+    showStatus(
+      "Supabase configuration is missing.",
+      "error"
+    );
+
+    return false;
+  }
+
+
+  /*
+    Check that the Supabase CDN loaded correctly.
+  */
+
+  if(
+    !window.supabase ||
+    typeof window.supabase.createClient !== "function"
+  ){
+
+    showStatus(
+      "Supabase library could not be loaded. Please check your internet connection and refresh the page.",
+      "error"
+    );
+
+    console.error(
+      "Supabase JS library was not loaded."
+    );
+
+    return false;
+  }
+
+
+  try{
+
+    supabaseClient =
+      window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY,
+        {
+          auth:{
+            persistSession:true,
+            autoRefreshToken:true,
+            detectSessionInUrl:true
+          }
+        }
+      );
+
+
+    console.log(
+      "JOSKEV BETS: Supabase initialized successfully."
+    );
+
+
+    return true;
+
+  }catch(error){
+
+    console.error(
+      "Supabase initialization error:",
+      error
+    );
+
+    showStatus(
+      "Could not initialize Supabase. Please refresh the page.",
+      "error"
+    );
+
+    return false;
+
+  }
+
+}
+
+
+function normalizeKenyanPhone(value){
+  let digits = String(value || "").replace(/\D/g, "");
+
+  if(digits.startsWith("0")){
+    digits = "254" + digits.slice(1);
+  }else if(/^[17]\d{8}$/.test(digits)){
+    digits = "254" + digits;
+  }
+
+  if(!/^254[17]\d{8}$/.test(digits)){
+    throw new Error(
+      "Enter a valid Kenyan mobile number, for example 0712345678, 0112345678 or +254712345678."
+    );
+  }
+
+  return "+" + digits;
+}
+
+
+async function authenticate(){
+
+  if(!supabaseClient){
+
+    showStatus(
+      "Supabase is not connected. Please refresh the page and try again.",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+  const button =
+    $("submitButton");
+
+
+  button.disabled =
+    true;
+
+
+  button.innerHTML =
+    '<span class="loader"></span> PLEASE WAIT';
+
+
+  try{
+
+    const phone =
+      normalizeKenyanPhone(
+        $("phone").value
+      );
+
+
+    const password =
+      $("password").value;
+
+
+    if(password.length < 8){
+
+      throw new Error(
+        "Your password must contain at least 8 characters."
+      );
+
+    }
+
+
+    const payload = {
+      action: "signup",
+      phone,
+      password,
+      // Temporary compatibility: the current Supabase function still requires fullName.
+      fullName: "Joskev Bets User"
+    };
+
+
+    if(authMode === "signup"){
+
+      const confirmPassword =
+        $("confirmPassword")
+          .value;
+
+
+      if(password !== confirmPassword){
+
+        throw new Error(
+          "The passwords do not match."
+        );
+
+      }
+
+
+    }
+
+
+    console.log(
+      "Sending authentication request..."
+    );
+
+
+    const response =
+      await fetch(
+        PHONE_AUTH_FUNCTION_URL,
+        {
+          method:"POST",
+
+          headers:{
+            "Content-Type":
+              "application/json",
+
+            "apikey":
+              SUPABASE_PUBLISHABLE_KEY,
+
+            "Authorization":
+              "Bearer " +
+              SUPABASE_PUBLISHABLE_KEY
+          },
+
+          body:
+            JSON.stringify(payload)
+        }
+      );
+
+
+    const responseText =
+      await response.text();
+
+
+    let result;
+
+
+    try{
+
+      result =
+        responseText
+          ? JSON.parse(responseText)
+          : {};
+
+    }catch{
+
+      result = {
+        error:
+          responseText ||
+          "Authentication server returned an invalid response."
+      };
+
+    }
+
+
+    console.log(
+      "JOSKEV AUTH STATUS:",
+      response.status
+    );
+
+
+    console.log(
+      "JOSKEV AUTH RESPONSE:",
+      result
+    );
+
+
+    if(!response.ok){
+
+      throw new Error(
+        result.error ||
+        result.message ||
+        "Authentication failed."
+      );
+
+    }
+
+
+    /*
+      Existing phone-auth function should return:
+
+      result.session.access_token
+      result.session.refresh_token
+    */
+
+    if(
+      !result.session ||
+      !result.session.access_token ||
+      !result.session.refresh_token
+    ){
+
+      throw new Error(
+        result.error ||
+        result.message ||
+        "Authentication succeeded but no Supabase session was returned."
+      );
+
+    }
+
+
+    const {
+      error:sessionError
+    } =
+      await supabaseClient.auth.setSession({
+
+        access_token:
+          result.session.access_token,
+
+        refresh_token:
+          result.session.refresh_token
+
+      });
+
+
+    if(sessionError){
+
+      throw sessionError;
+
+    }
+
+
+    /*
+      Verify that Supabase actually has
+      the session before redirecting.
+    */
+
+    const {
+      data:verifySession,
+      error:verifyError
+    } =
+      await supabaseClient.auth.getSession();
+
+
+    if(verifyError){
+
+      throw verifyError;
+
+    }
+
+
+    if(!verifySession?.session){
+
+      throw new Error(
+        "Login completed but the session could not be saved. Please try again."
+      );
+
+    }
+
+
+    showStatus(
+      "Account created successfully. Opening your account...",
+      "success"
+    );
+
+
+    setTimeout(
+      () => {
+
+        window.location.replace(
+          "index.html"
+        );
+
+      },
+      700
+    );
+
+
+  }catch(error){
+
+    console.error(
+      "JOSKEV BETS authentication error:",
+      error
+    );
+
+
+    showStatus(
+      error?.message ||
+      "Authentication failed. Please try again.",
+      "error"
+    );
+
+
+  }finally{
+
+    button.disabled =
+      false;
+
+
+    button.textContent = "Register";
+    updateRegisterButton();
+
+  }
+
+}
+
+
+function togglePassword(inputId,buttonId){
+  const input=$(inputId),button=$(buttonId);
+  const showing=input.type==="password";
+  input.type=showing?"text":"password";
+  button.textContent=showing?"Hide":"Show";
+  button.setAttribute("aria-label",showing?"Hide password":"Show password");
+}
+
+function isValidKenyanPhone(value){
+  try{
+    normalizeKenyanPhone(value);
+    return true;
+  }catch{
+    return false;
+  }
+}
+
+function updateRegisterButton(){
+  const phoneValid=isValidKenyanPhone($("phone").value);
+  const password=$("password").value;
+  const confirmPassword=$("confirmPassword").value;
+  const passwordsValid=password.length>=8 &&
+    confirmPassword.length>=8 &&
+    password===confirmPassword;
+  const termsAccepted=$("agreeTerms").checked;
+
+  const ready=phoneValid && passwordsValid && termsAccepted;
+  $("submitButton").classList.toggle("ready",ready);
+  $("submitButton").setAttribute("aria-disabled",String(!ready));
+}
+
+["phone","password","confirmPassword"].forEach(id=>{
+  $(id).addEventListener("input",updateRegisterButton);
+  $(id).addEventListener("change",updateRegisterButton);
+});
+$("agreeTerms").addEventListener("change",updateRegisterButton);
+$("agreeTerms").addEventListener("click",updateRegisterButton);
+updateRegisterButton();
+
+$("authForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  updateRegisterButton();
+
+  if(!isValidKenyanPhone($("phone").value)){
+    showStatus("Enter a valid Kenyan mobile number, for example 0712345678 or 0112345678.","error");
+    $("phone").focus();
+    return;
+  }
+  if($("password").value.length<8){
+    showStatus("Your password must contain at least 8 characters.","error");
+    $("password").focus();
+    return;
+  }
+  if($("password").value!==$("confirmPassword").value){
+    showStatus("The passwords do not match.","error");
+    $("confirmPassword").focus();
+    return;
+  }
+  if(!$("agreeTerms").checked){
+    showStatus("Please agree to the Terms and Conditions, Privacy Policy and confirm that you are over 18.","error");
+    return;
+  }
+  authenticate();
+});
+$("togglePassword").addEventListener("click",()=>togglePassword("password","togglePassword"));
+$("toggleConfirm").addEventListener("click",()=>togglePassword("confirmPassword","toggleConfirm"));
+$("year").textContent=new Date().getFullYear();
+
+document.addEventListener("DOMContentLoaded",async()=>{
+  console.log("JOSKEV BETS: Registration page starting...");
+  const connected=initializeSupabase();
+  if(connected){
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(!error && data?.session){
+      window.location.replace("index.html");
+    }
+  }
+});
+</script>
+</body>
+</html>

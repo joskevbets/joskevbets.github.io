@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#111820">
+
+<title>JOSKEV BETS — Aviator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,
+body{
+    width:100%;
+    min-height:100%;
+    background:#e8eee4;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    overflow-x:hidden;
+}
+
+button,
+input{
+    font:inherit;
+}
+
+button{
+    cursor:pointer;
+    border:0;
+}
+
+/* =========================================================
+   APP
+========================================================= */
+
+.app{
+    width:100%;
+    max-width:520px;
+    min-height:100vh;
+    margin:0 auto;
+    background:#090b0d;
+    color:#fff;
+    box-shadow:0 0 25px rgba(0,0,0,.35);
+}
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
+.topbar{
+    height:67px;
+    background:#111c28;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 13px;
+}
+
+.back-btn{
+    background:transparent;
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:5px;
+}
+
+.back-arrow{
+    font-size:30px;
+    line-height:0;
+    font-weight:300;
+}
+
+.fullscreen-btn{
+    color:#fff;
+    background:transparent;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-size:15px;
+    font-weight:700;
+}
+
+.fullscreen-icon{
+    width:19px;
+    height:19px;
+    border:2px solid #fff;
+    position:relative;
+}
+
+.fullscreen-icon:before,
+.fullscreen-icon:after{
+    content:"";
+    position:absolute;
+    background:#111c28;
+}
+
+.fullscreen-icon:before{
+    width:9px;
+    height:25px;
+    left:3px;
+    top:-5px;
+}
+
+.fullscreen-icon:after{
+    width:25px;
+    height:9px;
+    left:-5px;
+    top:3px;
+}
+
+/* =========================================================
+   BRAND / BALANCE BAR
+========================================================= */
+
+.brandbar{
+    height:40px;
+    background:#17191b;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 13px;
+}
+
+.brand-mark{
+    color:#ef001c;
+    font-size:18px;
+    font-weight:900;
+    font-style:italic;
+    transform:rotate(-12deg);
+    letter-spacing:-2px;
+}
+
+.balance-area{
+    display:flex;
+    align-items:center;
+    gap:16px;
+}
+
+.balance{
+    color:#11bd00;
+    font-size:15px;
+    font-weight:800;
+}
+
+.menu-icon{
+    color:#777;
+    font-size:18px;
+}
+
+.chat-icon{
+    color:#999;
+    font-size:18px;
+}
+
+/* =========================================================
+   GAME HEADER
+========================================================= */
+
+.game-header{
+    background:#111416;
+    padding:9px 7px 7px;
+}
+
+.status-row{
+    min-height:39px;
+    border-radius:22px;
+    background:linear-gradient(
+        90deg,
+        #302633 0%,
+        #26262b 48%,
+        #1e3225 100%
+    );
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 6px 0 12px;
+}
+
+.min-bet{
+    color:#ddd;
+    background:#403340;
+    border-radius:20px;
+    padding:8px 12px;
+    font-size:12px;
+    font-weight:700;
+}
+
+.min-bet span{
+    color:#ff4454;
+    margin-right:5px;
+}
+
+.score{
+    color:#c9c9c9;
+    font-size:14px;
+    font-weight:700;
+}
+
+.score strong{
+    color:#d0d0d0;
+}
+
+.arrow-circle{
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:#ffd51b;
+    color:#111;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:25px;
+    font-weight:900;
+}
+
+/* =========================================================
+   MULTIPLIER HISTORY
+========================================================= */
+
+.history{
+    height:37px;
+    display:flex;
+    align-items:center;
+    gap:13px;
+    overflow:hidden;
+    white-space:nowrap;
+    padding:0 10px;
+    background:#111416;
+    font-size:12px;
+}
+
+.mult{
+    font-weight:700;
+}
+
+.mult.blue{
+    color:#42bfff;
+}
+
+.mult.pink{
+    color:#ff31d5;
+}
+
+.more-history{
+    min-width:24px;
+    height:20px;
+    border-radius:12px;
+    background:#303236;
+    color:#aaa;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:900;
+}
+
+/* =========================================================
+   FLIGHT AREA
+========================================================= */
+
+.flight-area{
+    position:relative;
+    height:238px;
+    margin:0 8px 4px;
+    border-radius:22px;
+    overflow:hidden;
+    border:1px solid #2c2c2c;
+    background:
+        repeating-conic-gradient(
+            from 265deg at 0% 100%,
+            #050505 0deg 12deg,
+            #111 12deg 24deg
+        );
+}
+
+.flight-area:after{
+    content:"";
+    position:absolute;
+    left:0;
+    bottom:0;
+    width:100%;
+    height:2px;
+    background:#242424;
+}
+
+.flight-content{
+    position:absolute;
+    inset:0;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding-top:4px;
+}
+
+.flight-status{
+    color:#e8e8e8;
+    font-size:20px;
+    font-weight:600;
+    margin-bottom:15px;
+}
+
+.multiplier{
+    color:#df001d;
+    font-size:70px;
+    line-height:1;
+    font-weight:900;
+    letter-spacing:-3px;
+    text-shadow:0 0 15px rgba(223,0,29,.18);
+}
+
+.demo-label{
+    position:absolute;
+    left:10px;
+    top:10px;
+    padding:5px 9px;
+    border-radius:12px;
+    background:rgba(220,0,25,.15);
+    border:1px solid rgba(220,0,25,.35);
+    color:#ff5262;
+    font-size:9px;
+    font-weight:800;
+}
+
+/* flight line */
+
+.flight-line{
+    position:absolute;
+    left:-10%;
+    bottom:-8%;
+    width:130%;
+    height:2px;
+    background:#d8001b;
+    transform-origin:left center;
+    transform:rotate(-17deg);
+    opacity:.8;
+}
+
+/* =========================================================
+   BETTING SECTION
+========================================================= */
+
+.betting-section{
+    padding:0 8px 5px;
+    background:#111416;
+}
+
+.bet-card{
+    background:#202122;
+    border-radius:20px;
+    min-height:145px;
+    padding:9px 9px 8px;
+    margin-bottom:5px;
+    position:relative;
+}
+
+.bet-tabs{
+    width:210px;
+    height:31px;
+    margin:0 auto 9px;
+    border-radius:18px;
+    background:#151617;
+    display:flex;
+    align-items:center;
+    padding:3px;
+}
+
+.bet-tab{
+    flex:1;
+    height:25px;
+    border-radius:15px;
+    background:transparent;
+    color:#999;
+    font-size:12px;
+}
+
+.bet-tab.active{
+    background:#383a3d;
+    color:#fff;
+    font-weight:700;
+}
+
+.bet-content{
+    display:grid;
+    grid-template-columns:138px 1fr;
+    gap:8px;
+    align-items:center;
+}
+
+.stake-panel{
+    min-width:0;
+}
+
+.stake-control{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    margin-bottom:5px;
+}
+
+.circle-btn{
+    width:27px;
+    height:27px;
+    border-radius:50%;
+    background:#343538;
+    color:#aaa;
+    font-size:19px;
+    line-height:1;
+}
+
+.stake-value{
+    min-width:75px;
+    width:82px;
+    text-align:center;
+    color:#ddd;
+    font-size:17px;
+    font-weight:800;
+}
+.stake-input{
+    display:block;
+    padding:2px 3px;
+    border:1px solid transparent;
+    border-radius:6px;
+    background:transparent;
+    outline:none;
+    appearance:textfield;
+    -moz-appearance:textfield;
+}
+.stake-input:focus{
+    border-color:#777;
+    background:#17191a;
+}
+.stake-input::-webkit-inner-spin-button,
+.stake-input::-webkit-outer-spin-button{
+    -webkit-appearance:none;
+    margin:0;
+}
+
+.quick-stakes{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:4px;
+}
+
+.quick-stake{
+    height:25px;
+    border-radius:13px;
+    background:#17191a;
+    color:#999;
+    font-size:13px;
+}
+
+.bet-button{
+    min-height:80px;
+    width:100%;
+    border-radius:14px;
+    background:#1bad09;
+    border:2px solid #68d85b;
+    color:#fff;
+    font-size:21px;
+    font-weight:500;
+    line-height:1.15;
+    box-shadow:0 0 0 1px rgba(0,0,0,.3);
+}
+
+.bet-button:hover{
+    background:#20bd0d;
+}
+
+.bet-button.cashed{
+    background:#444;
+    border-color:#555;
+    color:#bbb;
+}
+
+.bet-button.active{
+    background:#ffd51b;
+    border-color:#ffe36a;
+    color:#111;
+}
+
+.auto-row{
+    display:none;
+    margin-top:7px;
+}
+
+.auto-row.show{
+    display:flex;
+}
+
+.auto-input{
+    width:100%;
+    height:30px;
+    background:#101112;
+    border:1px solid #333;
+    color:#fff;
+    border-radius:8px;
+    padding:0 8px;
+    outline:none;
+}
+
+.bet-number{
+    position:absolute;
+    top:9px;
+    right:9px;
+    width:27px;
+    height:27px;
+    border-radius:50%;
+    background:#292a2c;
+    color:#aaa;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+}
+
+/* =========================================================
+   BET TABS
+========================================================= */
+
+.bets-panel{
+    background:#171819;
+    border-radius:20px 20px 0 0;
+    padding:9px 10px 20px;
+    margin-top:1px;
+}
+
+.bets-tabs{
+    height:31px;
+    border-radius:17px;
+    background:#111213;
+    display:flex;
+    padding:3px;
+}
+
+.bets-tab{
+    flex:1;
+    color:#999;
+    background:transparent;
+    border-radius:15px;
+    font-size:12px;
+}
+
+.bets-tab.active{
+    background:#383a3d;
+    color:#fff;
+}
+
+.bets-title{
+    font-size:13px;
+    font-weight:800;
+    margin-top:13px;
+    margin-bottom:8px;
+}
+
+.bet-columns{
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) 64px minmax(0,1fr);
+    gap:5px;
+    padding:0 8px 7px 3px;
+    color:#777d83;
+    font-size:10px;
+}
+.bet-columns span:not(:first-child){text-align:right}
+.bet-columns span:nth-child(3){text-align:center}
+
+.bet-list{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+}
+
+.bet-row{
+    width:100%;
+    min-height:38px;
+    border-radius:20px;
+    background:#101112;
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) 64px minmax(0,1fr);
+    align-items:center;
+    column-gap:5px;
+    padding:0 8px 0 3px;
+    font-size:13px;
+    color:#bfc2c6;
+}
+
+.bet-player{
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    overflow:hidden;
+}
+
+.bet-avatar{
+    flex:0 0 28px;
+    width:28px;
+    height:28px;
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    font-size:16px;
+    overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+}
+
+.bet-row .name{
+    color:#c6c8cb;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+.bet-row .amount,
+.bet-row .multiplier,
+.bet-row .win{
+    min-width:0;
+    text-align:right;
+    white-space:nowrap;
+    font-size:inherit;
+    line-height:1;
+    font-weight:400;
+    font-variant-numeric:tabular-nums;
+}
+.bet-row .multiplier{
+    display:block;
+    width:100%;
+    min-width:64px;
+    justify-self:stretch;
+    text-align:center;
+    white-space:nowrap;
+    overflow:visible;
+    font-size:11px;
+}
+
+.bet-row .amount{color:#c6c8cb}
+.bet-row .multiplier{color:#aeb4ba}
+.bet-row .win{color:#c6c8cb}
+.bet-row.cashed-out{
+    background:#1c3210;
+}
+.bet-row.cashed-out .multiplier{color:#16c9ff}
+.bet-row.cashed-out .win{
+    color:#12d000;
+    font-weight:400;
+}
+.bet-row.lost .multiplier,
+.bet-row.lost .win{
+    color:#df001d;
+}
+
+@media(max-width:380px){
+    .bet-columns,.bet-row{
+        grid-template-columns:minmax(0,1.05fr) minmax(0,.82fr) 64px minmax(0,.95fr);
+        column-gap:3px;
+        font-size:11px;
+    }
+    .bet-row .multiplier{min-width:64px;font-size:11px}
+    .bet-avatar{flex-basis:22px;width:22px;height:22px}
+}
+/* =========================================================
+   DEMO NOTICE
+========================================================= */
+
+.demo-notice{
+    margin:0 8px 8px;
+    padding:9px 10px;
+    border-radius:10px;
+    background:#211b0d;
+    border:1px solid #51400e;
+    color:#d7c78a;
+    font-size:10px;
+    line-height:1.4;
+}
+
+/* =========================================================
+   MOBILE BOTTOM NAV
+========================================================= */
+
+.bottom-nav{
+    position:sticky;
+    bottom:0;
+    height:64px;
+    background:#111820;
+    border-top:1px solid #242b31;
+    display:flex;
+    align-items:center;
+    justify-content:space-around;
+    z-index:50;
+}
+
+.nav-item{
+    text-decoration:none;
+    color:#7f878d;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    font-size:10px;
+    min-width:55px;
+}
+
+.nav-icon{
+    font-size:19px;
+}
+
+.nav-item.active{
+    color:#cfff00;
+}
+
+@media(min-width:521px){
+    .app{
+        min-height:100vh;
+    }
+}
+
+/* =========================================================
+   FULLSCREEN
+========================================================= */
+
+body.fullscreen-mode .topbar{
+    display:none;
+}
+
+body.fullscreen-mode .app{
+    max-width:none;
+}
+
+body.fullscreen-mode .flight-area{
+    height:calc(100vh - 430px);
+    min-height:250px;
+}
+
+/* Four-second betting countdown */
+.round-countdown{
+    display:none;
+    width:min(76%,330px);
+    text-align:center;
+    z-index:6;
+    margin-top:12px;
+}
+.round-countdown.show{display:block;}
+.countdown-label{
+    color:#f2f2f2;
+    font-size:14px;
+    font-weight:800;
+    letter-spacing:1px;
+    margin-bottom:9px;
+}
+.countdown-number{
+    color:#fff;
+    font-size:28px;
+    line-height:1;
+    font-weight:900;
+    margin-bottom:10px;
+}
+.countdown-track{
+    width:100%;
+    height:6px;
+    border-radius:10px;
+    overflow:hidden;
+    background:#343434;
+    box-shadow:0 0 0 1px rgba(255,255,255,.08);
+}
+.countdown-progress{
+    width:0%;
+    height:100%;
+    border-radius:10px;
+    background:linear-gradient(90deg,#ed1239,#ff5269);
+}
+.bet-button.queued{
+    background:#ffd51b;
+    border-color:#ffe36a;
+    color:#111;
+}
+
+/* Aircraft stays around the middle while the scenery streams left */
+.flight-area {
+    background:
+      radial-gradient(ellipse at 78% 12%, rgba(19,69,94,.46) 0%, rgba(6,13,18,.2) 42%, transparent 70%),
+      repeating-conic-gradient(from 265deg at 0% 100%, #05090c 0deg 8deg, #10202a 8deg 16deg);
+}
+.flight-area:before {
+    content:"";
+    position:absolute;
+    inset:-30px -90px;
+    z-index:1;
+    pointer-events:none;
+    opacity:.38;
+    background:repeating-linear-gradient(-18deg, transparent 0 48px, rgba(95,145,165,.20) 49px 51px, transparent 52px 105px);
+    animation:aviatorSceneDrift 0.55s linear infinite;
+}
+@keyframes aviatorSceneDrift {
+    from { transform:translateX(0); }
+    to { transform:translateX(-105px); }
+}
+.flight-area:after { z-index:5; }
+.flight-content { z-index:4; justify-content:flex-start; padding-top:46px; }
+.flight-status { display:none; }
+.multiplier {
+    color:#fff !important;
+    font-size:clamp(58px, 17vw, 78px);
+    letter-spacing:-3px;
+    text-shadow:0 2px 5px rgba(0,0,0,.5);
+    z-index:4;
+}
+.flight-animation {
+    position:absolute; inset:0; width:100%; height:100%;
+    z-index:3; overflow:visible; pointer-events:none;
+}
+.flight-fill { fill:url(#flightFill); }
+.flight-trail {
+    fill:none; stroke:#ff123f; stroke-width:5;
+    stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 0 5px rgba(255,0,55,.6));
+}
+.flying-plane {
+    fill:#ff003b; stroke:#ff003b; stroke-width:1;
+    transform-box:view-box;
+}
+
+
+/* Reference-screen sizing: 481 x 777 layout */
+.flight-area{
+    height:225px;
+    margin:0 8px 4px;
+    border-radius:22px;
+}
+.betting-section{
+    padding:0 8px 5px;
+}
+.bet-card{
+    min-height:161px;
+    height:161px;
+    box-sizing:border-box;
+    padding:9px 9px 8px;
+    margin-bottom:5px;
+    border-radius:20px;
+}
+.bet-tabs{
+    height:31px;
+    margin-bottom:9px;
+}
+.bet-content{
+    min-height:91px;
+}
+.stake-panel{
+    gap:4px;
+}
+.bet-button{
+    min-height:92px;
+}
+@media (max-width:520px){
+    .flight-area{height:225px;}
+    .bet-card{height:161px; min-height:161px;}
+}
+
+
+/* Final sizing pass to match the supplied 481 x 777 reference */
+.app{
+    width:100%;
+    max-width:481px;
+}
+.topbar{
+    height:57px;
+    padding:0 13px;
+}
+.brandbar{
+    height:46px;
+    padding:0 13px;
+}
+.game-header{
+    padding:10px 7px 0;
+}
+.status-row{
+    height:42px;
+    min-height:42px;
+}
+.history{
+    height:54px;
+    padding:0 10px;
+    gap:13px;
+    font-size:12px;
+}
+.flight-area{
+    height:225px;
+    margin:0 8px 4px;
+    border-radius:22px;
+}
+.betting-section{
+    padding:0 8px 5px;
+}
+.bet-card{
+    height:162px;
+    min-height:162px;
+    padding:9px;
+    margin-bottom:4px;
+    border-radius:20px;
+}
+.bet-tabs{
+    width:230px;
+    height:31px;
+    margin:0 auto 9px;
+    padding:3px;
+}
+.bet-content{
+    min-height:92px;
+    grid-template-columns:158px minmax(0,1fr);
+    gap:8px;
+}
+.stake-control{
+    gap:6px;
+    margin-bottom:5px;
+}
+.circle-btn{
+    width:27px;
+    height:27px;
+    flex:0 0 27px;
+}
+.stake-value{
+    min-width:75px;
+    width:82px;
+}
+.quick-stake{
+    height:27px;
+}
+.bet-button{
+    height:92px;
+    min-height:92px;
+    font-size:21px;
+    border-radius:14px;
+}
+@media (max-width:520px){
+    .app{max-width:481px;}
+    .topbar{height:57px;}
+    .brandbar{height:46px;}
+    .game-header{padding:10px 7px 0;}
+    .status-row{height:42px;min-height:42px;}
+    .history{height:54px;}
+    .flight-area{height:225px;}
+    .bet-card{height:162px;min-height:162px;}
+    .bet-content{grid-template-columns:158px minmax(0,1fr);}
+}
+
+
+/* Compact betting cards matching the reference */
+.bet-card{
+    height:162px;
+    min-height:162px;
+    padding:9px;
+    margin-bottom:4px;
+    border-radius:20px;
+}
+.bet-tabs{
+    width:230px;
+    height:31px;
+    margin:0 auto 9px;
+    padding:3px;
+}
+.bet-tab{height:25px;font-size:12px;}
+.bet-content{
+    min-height:92px;
+    grid-template-columns:158px minmax(0,1fr);
+    gap:8px;
+}
+.stake-control{gap:6px;margin-bottom:5px;}
+.quick-stakes{grid-template-columns:1fr 1fr;gap:4px;}
+.quick-stake{height:27px;font-size:15px;}
+.bet-button{
+    height:92px;
+    min-height:92px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    font-size:21px;
+    line-height:1.15;
+}
+.bet-button span{display:block;font-size:21px;}
+@media(max-width:380px){
+    .bet-content{grid-template-columns:minmax(132px,42%) minmax(0,1fr);gap:8px;}
+    .stake-value{min-width:60px;width:68px;}
+    .bet-button,.bet-button span{font-size:19px;}
+}
+
+
+
+/* Final bet-table odds visibility fix */
+.bet-columns,
+.bet-row{
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) 58px minmax(0,1fr) !important;
+}
+.bet-columns span:nth-child(3){
+    text-align:center !important;
+}
+.bet-row .multiplier{
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    justify-self:stretch !important;
+    text-align:center !important;
+    white-space:nowrap !important;
+    overflow:visible !important;
+    font-family:Arial,Helvetica,sans-serif !important;
+    font-size:11px !important;
+    font-weight:600 !important;
+    line-height:1.2 !important;
+    letter-spacing:0 !important;
+    text-shadow:none !important;
+    z-index:auto !important;
+    color:#c6c8cb;
+}
+.bet-row.cashed-out .multiplier{color:#16c9ff !important;}
+.bet-row.lost .multiplier{color:#df001d !important;}
+@media(max-width:380px){
+    .bet-columns,
+    .bet-row{
+        grid-template-columns:minmax(0,1.05fr) minmax(0,.82fr) 56px minmax(0,.95fr) !important;
+    }
+    .bet-row .multiplier{
+        font-size:10px !important;
+        letter-spacing:0 !important;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- =====================================================
+         TOP BAR
+    ====================================================== -->
+    <header class="topbar">
+
+        <button class="back-btn" onclick="goBack()">
+            <span class="back-arrow">‹</span>
+            <span>Go Back</span>
+        </button>
+
+        <button class="fullscreen-btn" onclick="toggleFullscreen()">
+            <span>View Fullscreen</span>
+            <span class="fullscreen-icon"></span>
+        </button>
+
+    </header>
+
+    <!-- =====================================================
+         BALANCE BAR
+    ====================================================== -->
+    <div class="brandbar">
+
+        <div class="brand-mark">
+            ✈ JOSKEV
+        </div>
+
+        <div class="balance-area">
+
+            <div class="balance">
+                <span id="balanceAmount">0.20</span> KES
+            </div>
+
+            <div class="menu-icon">☰</div>
+
+            <div class="chat-icon">◯</div>
+
+        </div>
+
+    </div>
+
+    <!-- =====================================================
+         GAME HEADER
+    ====================================================== -->
+    <section class="game-header">
+
+        <div class="status-row">
+
+            <div class="min-bet">
+                <span>◉</span>
+                MIN. BET
+            </div>
+
+            <div class="score">
+                <strong id="scoreAmount">0.00</strong> Scored
+            </div>
+
+            <button class="arrow-circle" onclick="startRound()">
+                →
+            </button>
+
+        </div>
+
+        <div class="history">
+
+            <span class="mult pink">2.09x</span>
+            <span class="mult blue">1.39x</span>
+            <span class="mult pink">3.16x</span>
+            <span class="mult pink">10.09x</span>
+            <span class="mult pink">10.62x</span>
+            <span class="mult blue">1.25x</span>
+            <span class="mult blue">1.04x</span>
+            <span class="mult blue">1.13x</span>
+            <span class="mult blue">1.08x</span>
+
+            <span class="more-history">•••</span>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================================
+         FLIGHT AREA
+    ====================================================== -->
+    <section class="flight-area">
+
+        <div class="demo-label">
+            DEMO
+        </div>
+
+        <svg class="flight-animation" id="flightAnimation" viewBox="0 0 500 240" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <linearGradient id="flightFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#e90035" stop-opacity=".52"/>
+                    <stop offset="100%" stop-color="#e90035" stop-opacity=".18"/>
+                </linearGradient>
+                <filter id="planeGlow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+            </defs>
+            <path id="flightFillPath" class="flight-fill" d="M0 238 L0 238 Z"/>
+            <path id="flightTrail" class="flight-trail" d="M0 238"/>
+            <image id="flyingPlane" href="data:image/png;base64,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" x="-52" y="-26" width="104" height="52" preserveAspectRatio="xMidYMid meet" />
+        </svg>
+
+        <div class="flight-content">
+
+            <div class="flight-status" id="flightStatus">
+                FLEW AWAY!
+            </div>
+
+            <div class="round-countdown" id="roundCountdown" aria-live="polite">
+                <div class="countdown-label">BETTING TIME</div>
+                <div class="countdown-number" id="countdownNumber">4</div>
+                <div class="countdown-track"><div class="countdown-progress" id="countdownProgress"></div></div>
+            </div>
+
+            <div class="multiplier" id="multiplier">
+                1.00x
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================================
+         BETTING CARDS
+    ====================================================== -->
+    <section class="betting-section">
+
+        <!-- BET CARD 1 -->
+        <div class="bet-card">
+
+            <div class="bet-tabs">
+
+                <button class="bet-tab active">
+                    Bet
+                </button>
+
+                <button class="bet-tab" onclick="toggleAuto(1)">
+                    Auto
+                </button>
+
+            </div>
+
+            <div class="bet-content">
+
+                <div class="stake-panel">
+
+                    <div class="stake-control">
+
+                        <button class="circle-btn"
+                                onclick="changeStake(1,-10)">
+                            −
+                        </button>
+
+                        <input class="stake-value stake-input" id="stake1"
+                               type="number" min="10" max="25000" step="10"
+                               value="10.00" inputmode="decimal"
+                               aria-label="Stake amount for bet 1"
+                               onchange="editStake(1, this.value)"
+                               oninput="editStake(1, this.value)">
+
+                        <button class="circle-btn"
+                                onclick="changeStake(1,10)">
+                            +
+                        </button>
+
+                    </div>
+
+                    <div class="quick-stakes">
+
+                        <button class="quick-stake"
+                                onclick="setStake(1,100)">
+                            100
+                        </button>
+
+                        <button class="quick-stake"
+                                onclick="setStake(1,250)">
+                            250
+                        </button>
+
+                        <button class="quick-stake"
+                                onclick="setStake(1,1000)">
+                            1,000
+                        </button>
+
+                        <button class="quick-stake"
+                                onclick="setStake(1,25000)">
+                            25,000
+                        </button>
+
+                    </div>
+
+                    <div class="auto-row" id="autoRow1">
+
+                        <input
+                            class="auto-input"
+                            id="autoInput1"
+                            type="number"
+                            min="1.01"
+                            step="0.01"
+                            placeholder="Auto cashout e.g. 2.00x"
+                        >
+
+                    </div>
+
+                </div>
+
+                <button
+                    class="bet-button"
+                    id="betButton1"
+                    onclick="placeBet(1)"
+                >
+                    Bet
+                    <span id="betText1">10.00 KES</span>
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- BET CARD 2 -->
+        <div class="bet-card">
+
+            <div class="bet-number">
+                ▣
+            </div>
+
+            <div class="bet-tabs">
+
+                <button class="bet-tab active">
+                    Bet
+                </button>
+
+                <button class="bet-tab" onclick="toggleAuto(2)">
+                    Auto
+                </button>
+
+            </div>
+
+            <div class="bet-content">
+
+                <div class="stake-panel">
+
+                    <div class="stake-control">
+
+                        <button class="circle-btn"
+                                onclick="changeStake(2,-10)">
+                            −
+                        </button>
+
+                        <input class="stake-value stake-input" id="stake2"
+                               type="number" min="10" max="25000" step="10"
+                               value="10.00" inputmode="decimal"
+                               aria-label="Stake amount for bet 2"
+                               onchange="editStake(2, this.value)"
+                               oninput="editStake(2, this.value)">
+
+                        <button class="circle-btn"
+                                onclick="changeStake(2,10)">
+                            +
+                        </button>
+
+                    </div>
+
+                    <div class="quick-stakes">
+
+                        <button class="quick-stake"
+                                onclick="setStake(2,100)">
+                            100
+                        </button>
+
+                        <button class="quick-stake"
+                                onclick="setStake(2,250)">
+                            250
+                        </button>
+
+                        <button class="quick-stake"
+                                onclick="setStake(2,1000)">
+                            1,000
+                        </button>
+
+                        <button class="quick-stake"
+                                onclick="setStake(2,25000)">
+                            25,000
+                        </button>
+
+                    </div>
+
+                    <div class="auto-row" id="autoRow2">
+
+                        <input
+                            class="auto-input"
+                            id="autoInput2"
+                            type="number"
+                            min="1.01"
+                            step="0.01"
+                            placeholder="Auto cashout e.g. 2.00x"
+                        >
+
+                    </div>
+
+                </div>
+
+                <button
+                    class="bet-button"
+                    id="betButton2"
+                    onclick="placeBet(2)"
+                >
+                    Bet
+                    <span id="betText2">10.00 KES</span>
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =====================================================
+         BET HISTORY
+    ====================================================== -->
+    <section class="bets-panel">
+
+        <div class="bets-tabs">
+
+            <button class="bets-tab active">
+                All Bets
+            </button>
+
+            <button class="bets-tab">
+                Previous
+            </button>
+
+            <button class="bets-tab">
+                Top
+            </button>
+
+        </div>
+
+        <div class="bets-title">
+            ALL BETS
+        </div>
+
+        <div class="bet-columns">
+            <span>Player</span>
+            <span>Bet KES</span>
+            <span>X</span>
+            <span>Win KES</span>
+        </div>
+        <div class="bet-list" id="betList" aria-live="polite"></div>
+
+    </section>
+</div>
+
+
+<script>
+/* =========================================================
+   SUPABASE
+========================================================= */
+
+const SUPABASE_URL =
+    "https\://aiybmpxulqyyvvavwohe.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable\_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+
+let supabaseClient = null;
+
+if(
+    window.supabase &&
+    SUPABASE_URL &&
+    SUPABASE_PUBLISHABLE_KEY
+){
+    supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY
+    );
+}
+
+
+/* =========================================================
+   STATE
+========================================================= */
+
+let balance = 0.20;
+
+let stakes = {
+    1: 10,
+    2: 10
+};
+
+let bets = {
+    1: false,
+    2: false
+};
+
+let autoEnabled = {
+    1: false,
+    2: false
+};
+
+let gameRunning = false;
+let roundPhase = "between"; // between, betting, flying
+let countdownTimer = null;
+let pendingBets = {1:false, 2:false};
+let multiplierValue = 1.00;
+let crashPoint = 1.48;
+let gameTimer = null;
+let demoRoundPlayers = [];
+let walletActionInProgress = false;
+
+
+/* =========================================================
+   AUTH CHECK
+========================================================= */
+
+async function checkAuth(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } = await supabaseClient.auth.getSession();
+
+        if(error){
+            console.warn("Auth check error:",error);
+            return;
+        }
+
+        if(!data.session){
+
+            window.location.href = "index.html";
+            return;
+        }
+
+        await loadWallet(
+            data.session.user.id
+        );
+
+    }catch(error){
+
+        console.warn(
+            "Authentication check failed:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   LOAD WALLET
+========================================================= */
+
+async function loadWallet(userId){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } = await supabaseClient
+            .from("wallets")
+            .select("balance_kes")
+            .eq("user_id",userId)
+            .maybeSingle();
+
+        if(error){
+
+            console.warn(
+                "Wallet could not be loaded:",
+                error
+            );
+
+            return;
+        }
+
+        if(
+            data &&
+            typeof data.balance_kes === "number"
+        ){
+
+            balance = data.balance_kes;
+
+            updateBalance();
+
+        }
+
+    }catch(error){
+
+        console.warn(
+            "Wallet error:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   BALANCE
+========================================================= */
+
+function updateBalance(){
+
+    document.getElementById(
+        "balanceAmount"
+    ).textContent = Number(balance).toFixed(2);
+
+}
+
+
+/* =========================================================
+   SAVE WALLET BALANCE
+========================================================= */
+
+async function saveWalletBalance(nextBalance){
+
+    if(!supabaseClient){
+        return { success:false, error:"Wallet connection is unavailable." };
+    }
+
+    try{
+
+        const {
+            data: sessionData,
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
+
+        if(sessionError || !sessionData.session){
+            return { success:false, error:"Your session has expired. Please log in again." };
+        }
+
+        const {
+            data,
+            error
+        } = await supabaseClient
+            .from("wallets")
+            .update({
+                balance_kes:Number(nextBalance.toFixed(2))
+            })
+            .eq("user_id",sessionData.session.user.id)
+            .select("balance_kes")
+            .maybeSingle();
+
+        if(error){
+            console.warn("Wallet update failed:",error);
+            return { success:false, error:"Could not update your wallet. Please try again." };
+        }
+
+        if(!data || typeof Number(data.balance_kes) !== "number" || !Number.isFinite(Number(data.balance_kes))){
+            return { success:false, error:"Wallet record was not updated. Please contact support." };
+        }
+
+        return {
+            success:true,
+            balance:Number(data.balance_kes)
+        };
+
+    }catch(error){
+
+        console.warn("Wallet save error:",error);
+        return { success:false, error:"Wallet connection failed. Please try again." };
+
+    }
+
+}
+
+
+/* =========================================================
+   STAKE
+========================================================= */
+
+function changeStake(card,amount){
+
+    let value =
+        Number(stakes[card]) + Number(amount);
+
+    if(value < 10){
+        value = 10;
+    }
+
+    if(value > 25000){
+        value = 25000;
+    }
+
+    stakes[card] = value;
+
+    updateStake(card);
+
+}
+
+
+function setStake(card,value){
+
+    const amount = Number(value);
+    if(!Number.isFinite(amount)) return;
+
+    stakes[card] = Math.min(25000, Math.max(10, amount));
+    updateStake(card);
+
+}
+
+
+function editStake(card,value){
+
+    const amount = Number(value);
+    if(!Number.isFinite(amount)) return;
+
+    stakes[card] = Math.min(25000, Math.max(10, amount));
+    updateStake(card);
+
+}
+
+
+function updateStake(card){
+
+    const stakeInput = document.getElementById("stake" + card);
+    if(stakeInput){
+        stakeInput.value = Number(stakes[card]).toFixed(2);
+    }
+
+    document.getElementById(
+        "betText" + card
+    ).textContent =
+        Number(stakes[card]).toFixed(2)
+        + " KES";
+
+}
+
+
+/* =========================================================
+   AUTO CASHOUT
+========================================================= */
+
+function toggleAuto(card){
+
+    autoEnabled[card] =
+        !autoEnabled[card];
+
+    const row =
+        document.getElementById(
+            "autoRow" + card
+        );
+
+    if(autoEnabled[card]){
+        row.classList.add("show");
+    }else{
+        row.classList.remove("show");
+    }
+
+}
+
+
+/* =========================================================
+   RANDOM CRASH
+========================================================= */
+
+function generateCrashPoint(){
+
+    const random =
+        Math.random();
+
+    if(random < 0.04){
+        return 1.00;
+    }
+
+    const result =
+        1 +
+        Math.pow(
+            Math.random(),
+            2.1
+        ) * 7;
+
+    return Math.max(
+        1.01,
+        Number(result.toFixed(2))
+    );
+
+}
+
+
+/* =========================================================
+   START ROUND
+========================================================= */
+
+function startRound(){
+
+    // A round may only take off after the four-second betting countdown completes.
+    if(gameRunning || roundPhase !== "betting"){
+        return;
+    }
+
+    gameRunning = true;
+    roundPhase = "flying";
+
+    const countdownPanel = document.getElementById("roundCountdown");
+    if(countdownPanel) countdownPanel.classList.remove("show");
+
+    multiplierValue = 1.00;
+
+    resetFlightAnimation();
+
+    const plane = document.getElementById("flyingPlane");
+    plane.style.transition = "none";
+    plane.style.opacity = "1";
+    plane.style.filter = "none";
+    const flightStatus = document.getElementById("flightStatus");
+    flightStatus.style.display = "none";
+
+    crashPoint =
+        generateCrashPoint();
+
+    prepareDemoRound();
+
+    document.getElementById(
+        "flightStatus"
+    ).textContent = "FLYING...";
+
+    document.getElementById(
+        "scoreAmount"
+    ).textContent = "0.00";
+
+    const multiplier =
+        document.getElementById(
+            "multiplier"
+        );
+
+    multiplier.textContent =
+        "1.00x";
+    flightAnimationStartedAt = Date.now();
+    updateFlightLine(1.00);
+
+    multiplier.style.color =
+        "#00d91a";
+
+    let startTime =
+        Date.now();
+
+    gameTimer =
+        setInterval(function(){
+
+            const elapsed =
+                (Date.now() - startTime)
+                / 1000;
+
+            multiplierValue =
+                Math.exp(elapsed * 0.095);
+
+            multiplierValue =
+                Number(
+                    multiplierValue.toFixed(2)
+                );
+
+            multiplier.textContent =
+                multiplierValue.toFixed(2)
+                + "x";
+
+            document.getElementById(
+                "scoreAmount"
+            ).textContent =
+                multiplierValue.toFixed(2);
+
+            updateFlightLine(
+                multiplierValue
+            );
+
+            // Update the yellow Cash Out buttons with the live multiplied return.
+            updateLiveCashoutAmounts();
+
+            checkAutoCashouts();
+            processDemoCashouts();
+
+            if(
+                multiplierValue >=
+                crashPoint
+            ){
+
+                crashRound();
+
+            }
+
+        },50);
+
+}
+
+
+/* =========================================================
+   FLIGHT LINE
+========================================================= */
+
+let flightAnimationStartedAt = Date.now();
+let flightPeakProgress = 0.54;
+let flightPeakY = 62;
+let flightEndY = 166;
+let flightPathPhase = Math.random() * Math.PI * 2;
+
+function resetFlightAnimation(){
+    flightAnimationStartedAt = Date.now();
+    flightPeakProgress = 0.43 + Math.random() * 0.20;
+    flightPeakY = 48 + Math.random() * 28;
+    flightEndY = 145 + Math.random() * 38;
+    flightPathPhase = Math.random() * Math.PI * 2;
+}
+
+function updateFlightLine(value){
+    // The trail begins at the exact bottom-left zero point. The aircraft is
+    // placed one plane-length forward so its tail meets that origin visibly.
+    const progress = Math.min(1, Math.max(0, Math.log(Math.max(1, Number(value) || 1)) / Math.log(8)));
+    const originX = 0;
+    const originY = 238;
+    const planeX = 52 + progress * 418;
+    const launchY = 216;
+    let y;
+
+    if(progress <= flightPeakProgress){
+        const rise = progress / flightPeakProgress;
+        const easedRise = rise * rise * (3 - 2 * rise);
+        y = launchY + (flightPeakY - launchY) * easedRise;
+    }else{
+        const descent = (progress - flightPeakProgress) / (1 - flightPeakProgress);
+        const easedDescent = descent * descent * (3 - 2 * descent);
+        y = flightPeakY + (flightEndY - flightPeakY) * easedDescent;
+    }
+
+    const seconds = (Date.now() - flightAnimationStartedAt) / 1000;
+    const variation = Math.sin(seconds * 0.8 + flightPathPhase) * 4;
+    y = Math.max(38, Math.min(222, y + variation * Math.min(1, progress * 3)));
+
+    // Shape the first section upward immediately from (0,238), then follow
+    // the aircraft through its randomized climb and slower descent.
+    const controlX1 = Math.min(30, planeX * 0.34);
+    const controlY1 = originY - 2;
+    const controlX2 = planeX * 0.72;
+    const controlY2 = y + (originY - y) * 0.18;
+    const d = `M ${originX} ${originY} C ${controlX1} ${controlY1}, ${controlX2} ${controlY2}, ${planeX} ${y}`;
+    document.getElementById("flightTrail").setAttribute("d", d);
+    document.getElementById("flightFillPath").setAttribute("d", `${d} L ${planeX} 240 L 0 240 Z`);
+    const tilt = Math.max(-22, Math.min(8, (y - 130) * 0.10 - 8));
+    document.getElementById("flyingPlane").setAttribute("transform", `translate(${planeX} ${y}) rotate(${tilt})`);
+}
+
+/* =========================================================
+   LIVE CASHOUT AMOUNT
+========================================================= */
+
+function updateLiveCashoutAmounts(){
+
+    for(let card = 1; card <= 2; card++){
+
+        if(!bets[card]){
+            continue;
+        }
+
+        const button = document.getElementById("betButton" + card);
+
+        if(!button || button.classList.contains("cashed")){
+            continue;
+        }
+
+        const possiblePayout =
+            Number(stakes[card]) * Number(multiplierValue);
+
+        button.innerHTML =
+            "Cash Out" +
+            "<span>" +
+            possiblePayout.toFixed(2) +
+            " KES</span>";
+
+    }
+
+}
+
+
+/* =========================================================
+   PLACE DEMO BET
+========================================================= */
+
+async function placeBet(card){
+
+    if(walletActionInProgress){
+        return;
+    }
+
+    // A bet already active in the current flight can be cashed out.
+    if(bets[card]){
+        if(roundPhase === "flying") await cashOut(card);
+        return;
+    }
+
+    // A bet already queued for the next round cannot be submitted twice.
+    if(pendingBets[card]) return;
+
+    const button = document.getElementById("betButton" + card);
+    const stake = Number(stakes[card]);
+
+    if(!Number.isFinite(stake) || stake < 10) return;
+
+    if(stake > balance){
+        alert("Insufficient balance. Your available balance is " +
+            Number(balance).toFixed(2) + " KES; this bet requires " +
+            stake.toFixed(2) + " KES.");
+        return;
+    }
+
+    walletActionInProgress = true;
+    button.disabled = true;
+
+    try{
+        // Deduct once when the bet is accepted, even if it is queued for the next round.
+        const walletResult = await saveWalletBalance(balance - stake);
+        if(!walletResult.success){
+            alert(walletResult.error);
+            return;
+        }
+
+        balance = walletResult.balance;
+        updateBalance();
+
+        if(roundPhase === "flying" || roundPhase === "between"){
+            // Never join a flight that is already in progress. Queue for the next takeoff.
+            pendingBets[card] = true;
+            button.classList.remove("cashed");
+            button.classList.add("queued");
+            button.innerHTML = "Next Round<span>" + stake.toFixed(2) + " KES</span>";
+        }else{
+            // During the four-second betting window, this bet is ready for the coming round.
+            bets[card] = true;
+            button.classList.remove("cashed","queued");
+            button.classList.add("active");
+            button.innerHTML = "Bet Placed<span>" + stake.toFixed(2) + " KES</span>";
+        }
+
+    }finally{
+        walletActionInProgress = false;
+        button.disabled = false;
+    }
+}
+
+
+/* =========================================================
+   FOUR-SECOND BETTING COUNTDOWN
+========================================================= */
+function beginBettingCountdown(){
+
+    if(gameRunning) return;
+
+    if(countdownTimer){
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+    }
+
+    roundPhase = "betting";
+    multiplierValue = 1.00;
+
+    // Bets placed during the previous flight are now attached to this new round.
+    for(let card = 1; card <= 2; card++){
+        if(pendingBets[card]){
+            pendingBets[card] = false;
+            bets[card] = true;
+            const button = document.getElementById("betButton" + card);
+            button.classList.remove("queued","cashed");
+            button.classList.add("active");
+            button.innerHTML = "Bet Placed<span>" + Number(stakes[card]).toFixed(2) + " KES</span>";
+        }
+    }
+
+    const panel = document.getElementById("roundCountdown");
+    const number = document.getElementById("countdownNumber");
+    const progress = document.getElementById("countdownProgress");
+    const status = document.getElementById("flightStatus");
+    const multiplier = document.getElementById("multiplier");
+
+    if(panel) panel.classList.add("show");
+    if(status){ status.textContent = "PLACE YOUR BET"; status.style.display = "none"; }
+    if(multiplier){ multiplier.textContent = "1.00x"; multiplier.style.color = "#fff"; }
+    updateFlightLine(1.00);
+
+    const duration = 4000;
+    const startedAt = Date.now();
+
+    function tickCountdown(){
+        const elapsed = Date.now() - startedAt;
+        const remaining = Math.max(0, duration - elapsed);
+        const seconds = Math.max(0, Math.ceil(remaining / 1000));
+        if(number) number.textContent = String(seconds);
+        if(progress) progress.style.width = Math.min(100, (elapsed / duration) * 100) + "%";
+
+        if(remaining <= 0){
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+            if(panel) panel.classList.remove("show");
+            startRound();
+        }
+    }
+
+    tickCountdown();
+    countdownTimer = setInterval(tickCountdown, 50);
+}
+
+
+/* =========================================================
+   CASH OUT
+========================================================= */
+
+async function cashOut(card){
+
+    if(roundPhase !== "flying" || !gameRunning || !bets[card] || walletActionInProgress){
+        return;
+    }
+
+    const stake =
+        Number(stakes[card]);
+
+    const cashoutMultiplier =
+        multiplierValue;
+
+    const winnings =
+        stake * cashoutMultiplier;
+
+    walletActionInProgress = true;
+
+    const button =
+        document.getElementById(
+            "betButton" + card
+        );
+
+    button.disabled = true;
+
+    try{
+
+        // Credit winnings to the saved wallet as well as the on-screen balance.
+        const walletResult =
+            await saveWalletBalance(balance + winnings);
+
+        if(!walletResult.success){
+            alert(walletResult.error);
+            return;
+        }
+
+        balance = walletResult.balance;
+        updateBalance();
+
+        bets[card] = false;
+
+        button.classList.remove("active");
+        button.classList.add("cashed");
+
+        button.innerHTML =
+            "Cashed Out" +
+            "<span>" +
+            winnings.toFixed(2) +
+            " KES</span>";
+
+        addBetRow(
+            "You",
+            stake,
+            cashoutMultiplier,
+            true,
+            winnings
+        );
+
+        setTimeout(function(){
+
+            button.classList.remove(
+                "cashed"
+            );
+
+            button.innerHTML =
+                "Bet" +
+                "<span>" +
+                stake.toFixed(2) +
+                " KES</span>";
+
+        },1500);
+
+    }finally{
+
+        walletActionInProgress = false;
+        button.disabled = false;
+
+    }
+
+}
+
+
+/* =========================================================
+   AUTO CASHOUT
+========================================================= */
+
+function checkAutoCashouts(){
+
+    for(let card = 1; card <= 2; card++){
+
+        if(
+            !bets[card] ||
+            !autoEnabled[card]
+        ){
+            continue;
+        }
+
+        const input =
+            document.getElementById(
+                "autoInput" + card
+            );
+
+        const target =
+            Number(input.value);
+
+        if(
+            target >= 1.01 &&
+            multiplierValue >= target
+        ){
+
+            cashOut(card);
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   CRASH
+========================================================= */
+
+function crashRound(){
+
+    clearInterval(gameTimer);
+
+    gameRunning = false;
+    roundPhase = "between";
+
+    const multiplier =
+        document.getElementById(
+            "multiplier"
+        );
+
+    multiplier.textContent =
+        crashPoint.toFixed(2)
+        + "x";
+
+    multiplier.style.color =
+        "#df001d";
+
+    // Freeze the completed flight line, show the crash message, and shoot
+    // the aircraft rapidly off-screen without erasing the trail it leaves.
+    const flightStatus = document.getElementById("flightStatus");
+    flightStatus.textContent = "FLEW AWAY!";
+    flightStatus.style.display = "block";
+    flightStatus.style.position = "absolute";
+    flightStatus.style.left = "50%";
+    flightStatus.style.top = "50%";
+    flightStatus.style.transform = "translate(-50%, -50%)";
+    flightStatus.style.zIndex = "8";
+    flightStatus.style.color = "#ff123f";
+    flightStatus.style.fontSize = "clamp(22px, 6vw, 34px)";
+    flightStatus.style.fontWeight = "900";
+    flightStatus.style.letterSpacing = "2px";
+    flightStatus.style.textShadow = "0 0 12px rgba(255,18,63,.55), 0 2px 8px rgba(0,0,0,.9)";
+    flightStatus.style.margin = "0";
+
+    const plane = document.getElementById("flyingPlane");
+    plane.style.transition = "transform 480ms cubic-bezier(.15,.75,.25,1), opacity 480ms ease-out";
+    plane.style.opacity = "0";
+    plane.setAttribute("transform", "translate(760 -145) rotate(-28) scale(1.35)");
+
+    for(let card = 1; card <= 2; card++){
+
+        if(bets[card]){
+
+            bets[card] = false;
+
+            const button =
+                document.getElementById(
+                    "betButton" + card
+                );
+
+            button.classList.remove(
+                "active", "queued"
+            );
+
+            button.innerHTML =
+                "Bet" +
+                "<span>" +
+                stakes[card].toFixed(2) +
+                " KES</span>";
+
+        }
+
+    }
+
+    addHistory(
+        crashPoint
+    );
+
+    // Reveal which demo players cashed out, their multiplier and winnings after the crash.
+    revealDemoRoundResults();
+
+    // Briefly show the crash, then open a fresh four-second betting window.
+    setTimeout(function(){
+        beginBettingCountdown();
+    }, 1600);
+
+}
+
+
+/* =========================================================
+   HISTORY
+========================================================= */
+
+function addHistory(value){
+
+    const history =
+        document.querySelector(
+            ".history"
+        );
+
+    const item =
+        document.createElement(
+            "span"
+        );
+
+    item.className =
+        "mult " +
+        (value >= 2
+            ? "pink"
+            : "blue");
+
+    item.textContent =
+        value.toFixed(2)
+        + "x";
+
+    history.insertBefore(
+        item,
+        history.firstChild
+    );
+
+}
+
+
+/* =========================================================
+   BET LIST
+========================================================= */
+
+const randomAvatarColors = [
+    "#168bd2", "#b05bd8", "#e58a45",
+    "#36a88b", "#d45b78", "#c4a34a",
+    "#3978c8", "#9b6248", "#5b9d83"
+];
+
+const demoAvatars = ["👨🏻", "👩🏽", "🧑🏼", "👨🏾", "👩🏻", "🧔🏽", "👩🏾", "👨🏼", "🧑🏿", "👩🏼"];
+
+function randomPlayerName(){
+    return Math.floor(Math.random() * 8 + 1) + "***" + Math.floor(Math.random() * 10);
+}
+
+function randomBetAmount(){
+    const values = [100,150,200,210,250,300,350,450,500,550,700,850,1000,1250,1500,2000,2750,3000,4889];
+    return values[Math.floor(Math.random() * values.length)];
+}
+
+function addBetRow(name, stakeAmount, multiplier, cashedOut = false, winAmount = 0){
+    const list = document.getElementById("betList");
+    if(!list) return;
+
+    const player = {
+        name: name === "You" ? "You" : name,
+        avatar: name === "You" ? "🙂" : demoAvatars[Math.floor(Math.random() * demoAvatars.length)],
+        stake: Number(stakeAmount) || 0
+    };
+    const row = createBetRow(player);
+
+    if(cashedOut){
+        row.classList.add("cashed-out");
+        player.multiplierCell.textContent = Number(multiplier).toFixed(2) + "x";
+        player.winCell.textContent = Number(winAmount).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        row.dataset.sortAmount = Number(winAmount) || 0;
+    }
+
+    list.appendChild(row);
+    Array.from(list.children)
+        .sort((a, b) => Number(b.dataset.sortAmount) - Number(a.dataset.sortAmount))
+        .forEach(item => list.appendChild(item));
+}
+
+function createBetRow(player){
+    const row = document.createElement("div");
+    row.className = "bet-row";
+    row.dataset.sortAmount = player.stake;
+
+    const playerCell = document.createElement("span");
+    playerCell.className = "bet-player";
+
+    const avatar = document.createElement("span");
+    avatar.className = "bet-avatar";
+    avatar.style.background = randomAvatarColors[Math.floor(Math.random() * randomAvatarColors.length)];
+    avatar.textContent = player.avatar;
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = player.name;
+    playerCell.append(avatar, name);
+
+    const bet = document.createElement("span");
+    bet.className = "amount";
+    bet.textContent = player.stake.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    const x = document.createElement("span");
+    x.className = "multiplier";
+    x.textContent = "";
+
+    const win = document.createElement("span");
+    win.className = "win";
+    win.textContent = "";
+
+    row.append(playerCell, bet, x, win);
+    player.row = row;
+    player.multiplierCell = x;
+    player.winCell = win;
+    return row;
+}
+
+// Generate and keep each player's stake and intended cashout for the whole round.
+function prepareDemoRound(){
+    const list = document.getElementById("betList");
+    if(!list) return;
+
+    list.innerHTML = "";
+    demoRoundPlayers = [];
+
+    for(let i = 0; i < 12; i++){
+        const player = {
+            name: randomPlayerName(),
+            avatar: demoAvatars[Math.floor(Math.random() * demoAvatars.length)],
+            stake: randomBetAmount(),
+            // A player only cashes out if their target is reached before the crash.
+            cashoutAt: Number((1.05 + Math.random() * 5.95).toFixed(2)),
+            cashedOut: false
+        };
+
+        const row = createBetRow(player);
+        demoRoundPlayers.push(player);
+        list.appendChild(row);
+    }
+}
+
+// Update each simulated player's row as soon as their cashout target is reached.
+function processDemoCashouts(){
+    demoRoundPlayers.forEach(player => {
+        if(player.cashedOut || multiplierValue < player.cashoutAt || player.cashoutAt >= crashPoint){
+            return;
+        }
+
+        player.cashedOut = true;
+        const winnings = player.stake * player.cashoutAt;
+        player.row.classList.add("cashed-out");
+        player.multiplierCell.textContent = player.cashoutAt.toFixed(2) + "x";
+        player.winCell.textContent = winnings.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    });
+}
+
+// At crash, mark only players who did not cash out as LOST.
+function revealDemoRoundResults(){
+    demoRoundPlayers.forEach(player => {
+        if(!player.cashedOut){
+            player.row.classList.add("lost");
+            player.multiplierCell.textContent = "LOST";
+            player.winCell.textContent = "0.00";
+        }
+    });
+}
+
+// Keep this function name for compatibility with any existing calls.
+function refreshDemoRound(){
+    prepareDemoRound();
+}
+
+function startRandomDemoBets(){
+    prepareDemoRound();
+}
+
+// First display a set of demo stakes. The next set is generated at takeoff.
+startRandomDemoBets();
+
+// Start with a four-second betting window; the plane always takes off from 1.00x.
+setTimeout(function(){
+    if(!gameRunning) beginBettingCountdown();
+}, 300);
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+function goBack(){
+
+    if(
+        document.referrer &&
+        document.referrer.includes(
+            window.location.hostname
+        )
+    ){
+
+        history.back();
+
+    }else{
+
+        window.location.href =
+            "home.html";
+
+    }
+
+}
+
+
+/* =========================================================
+   FULLSCREEN
+========================================================= */
+
+async function toggleFullscreen(){
+
+    try{
+
+        if(
+            !document.fullscreenElement
+        ){
+
+            await document.documentElement
+                .requestFullscreen();
+
+            document.body.classList.add(
+                "fullscreen-mode"
+            );
+
+        }else{
+
+            await document.exitFullscreen();
+
+            document.body.classList.remove(
+                "fullscreen-mode"
+            );
+
+        }
+
+    }catch(error){
+
+        document.body.classList.toggle(
+            "fullscreen-mode"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   FULLSCREEN EVENT
+========================================================= */
+
+document.addEventListener(
+    "fullscreenchange",
+    function(){
+
+        if(
+            document.fullscreenElement
+        ){
+
+            document.body.classList.add(
+                "fullscreen-mode"
+            );
+
+        }else{
+
+            document.body.classList.remove(
+                "fullscreen-mode"
+            );
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   INITIALIZE
+========================================================= */
+
+updateStake(1);
+updateStake(2);
+updateBalance();
+updateFlightLine(1.00);
+
+checkAuth();
+
+</script>
+
+</body>
+</html>

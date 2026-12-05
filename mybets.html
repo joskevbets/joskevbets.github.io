@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17212d">
+<title>JOSKEV BETS — My Bets</title>
+<style>
+:root{--bg:#17212d;--panel:#202d39;--panel2:#253542;--muted:#aeb9c2;--green:#65a817;--yellow:#ffdf00;--line:#34434e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#f7f8fa}
+body{padding-bottom:78px}
+button,select{font:inherit}
+button{border:0;cursor:pointer}
+.app{width:100%;max-width:520px;min-height:100vh;margin:auto;background:var(--bg);position:relative;padding-bottom:20px}
+.topbar{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 13px}
+.brand-wrap{display:flex;align-items:center;gap:12px}
+.menu{width:25px;height:22px;display:flex;flex-direction:column;justify-content:space-between;background:transparent;padding:2px 0}
+.menu span{height:2px;width:25px;background:#c5cbd1;display:block}
+.logo{font-size:23px;font-weight:900;font-style:italic;letter-spacing:-1px;color:var(--yellow);text-shadow:1px 2px #2946a2}
+.logo small{font-size:9px;color:#fff;display:block;text-align:right;line-height:7px}
+.top-actions{display:flex;align-items:center;gap:13px}
+.account-pill{background:var(--yellow);color:#101820;border-radius:12px;padding:10px 17px;font-size:14px;font-weight:700}
+.header-icon{font-size:25px;color:#eef2f5;line-height:1}
+.primary-tabs{display:flex;align-items:center;justify-content:space-around;gap:14px;padding:11px 17px 0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.primary-tabs::-webkit-scrollbar{display:none}
+.primary-tab{background:transparent;color:#f4f5f6;font-size:15px;padding:7px 2px 15px;position:relative}
+.primary-tab.active{color:var(--green)}
+.primary-tab.active:after{content:"";position:absolute;bottom:0;left:0;right:0;height:5px;background:var(--green);border-radius:5px 5px 0 0}
+.page-header{padding:20px 17px 9px}
+.page-title{font-size:24px;font-weight:800}
+.page-subtitle{font-size:12px;color:var(--muted);margin-top:5px}
+.update-line{text-align:center;font-size:13px;color:#f3f4f6;padding:10px 0 25px}
+.filter-wrap{padding:0 28px 14px}
+.filter-caption{display:block;color:#dce3e8;font-size:13px;font-weight:700;margin-bottom:7px}
+.filter-select{appearance:auto;background:var(--panel2);color:#fff;border-radius:22px;padding:8px 16px;font-size:14px;font-weight:700;min-width:145px;border:0;outline:none}
+.filter-select option{background:var(--panel2);color:#fff}
+.content{padding:0 14px}
+.matches{display:flex;flex-direction:column;gap:10px}
+.match-card{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.match-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px}
+.league{font-size:10px;color:var(--muted);margin-bottom:7px}
+.teams{font-size:14px;font-weight:800;line-height:1.35}
+.saved-tag{flex:none;background:#35451f;color:#b8e77b;border-radius:7px;padding:5px 8px;font-size:9px;font-weight:800}
+.match-meta{border-top:1px solid var(--line);padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pick-label{font-size:10px;color:var(--muted)}
+.pick-value{font-size:12px;font-weight:800;margin-top:3px}
+.time-value{font-size:11px;font-weight:700;text-align:right}
+.remove-btn{margin:0 12px 12px;background:#2c3b47;color:#e5ebef;border-radius:8px;height:34px;padding:0 13px;font-size:10px;font-weight:800}
+.empty{display:none;padding:35px 12px;text-align:center;min-height:260px}
+.empty-title{font-size:15px;font-weight:700;color:#dce3e8;line-height:1.5}
+.empty-btn{margin-top:32px;height:45px;padding:0 20px;border-radius:10px;background:var(--green);color:#fff;font-size:14px;font-weight:800}
+.hint{margin:12px 14px 0;padding:10px 12px;border-radius:9px;background:#202d39;color:#aeb9c2;font-size:10px;line-height:1.5}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;height:64px;background:var(--bg);border-top:1px solid #30404b;display:flex;align-items:center;justify-content:space-around;z-index:80}
+.nav-item{color:#aeb8c0;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;min-width:55px}
+.nav-icon{font-size:21px;line-height:22px}
+.nav-item.active{color:#68ad18}
+.nav-center{width:68px;height:68px;border-radius:50%;background:var(--yellow);color:var(--bg);font-size:21px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:-23px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#263744;color:#fff;padding:10px 14px;border-radius:9px;font-size:12px;display:none;z-index:120;max-width:90%;text-align:center}
+@media(min-width:600px){body{padding-top:16px}.app{min-height:calc(100vh - 16px);border-radius:14px 14px 0 0;overflow:hidden}.bottom-nav{max-width:520px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <button class="menu" type="button" aria-label="Menu"><span></span><span></span><span></span></button>
+      <div class="logo">JOSKEV!<small>.com</small></div>
+    </div>
+    <div class="top-actions">
+      <div class="account-pill">My Account</div>
+      <div class="header-icon" aria-hidden="true">⌕</div>
+      <div class="header-icon" aria-hidden="true">♧</div>
+    </div>
+  </header>
+
+  <nav class="primary-tabs" aria-label="Main sections">
+    <button class="primary-tab active" type="button">Normal</button>
+    <button class="primary-tab" type="button">Shikisha Bet</button>
+    <button class="primary-tab" type="button">Jackpot</button>
+    <button class="primary-tab" type="button">Virtual</button>
+    <button class="primary-tab" type="button">Sababisha</button>
+  </nav>
+
+  <section class="page-header">
+    <div class="page-title">My Bets</div>
+    <div class="page-subtitle">Your saved match selections</div>
+  </section>
+  <div class="update-line" id="updatedAt">Your selections are saved on this device</div>
+
+  <div class="filter-wrap">
+    <label class="filter-caption" for="betFilter">Filter</label>
+    <select class="filter-select" id="betFilter">
+      <option value="open">Open</option>
+      <option value="all">All</option>
+      <option value="today">Today</option>
+      <option value="week">Week</option>
+      <option value="month">Month</option>
+    </select>
+  </div>
+
+  <main class="content">
+    <div class="matches" id="matchesList"></div>
+    <div class="empty" id="emptyState">
+      <div class="empty-title" id="emptyMessage">You do not have any saved match selections</div>
+      <button class="empty-btn" type="button" onclick="goHome()">See matches on Home</button>
+    </div>
+  </main>
+  <div class="hint">This page displays saved match selections from your Home page. It is a match-tracking list, not a bet submission or payment page.</div>
+</div>
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+  <a class="nav-item" href="index.html"><span class="nav-icon">⌂</span><span>Home</span></a>
+  <a class="nav-item" href="live.html"><span class="nav-icon">⊙</span><span>Live</span></a>
+  <div class="nav-center" aria-label="Selections count" id="navCount">0</div>
+  <a class="nav-item active" href="mybets.html"><span class="nav-icon">▤</span><span>My Bets</span></a>
+  <a class="nav-item" href="profile.html"><span class="nav-icon">♙</span><span>Profile</span></a>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/*
+  Home page integration:
+  Home saves its current selections in localStorage under:
+  joskev_selected_bets
+
+  Expected item shape from index.html:
+  { matchId, selection, teams, league, time, ... }
+
+  This page intentionally does not display odds, stake, payout,
+  or provide a wager submission action.
+*/
+const STORAGE_KEY = "joskev_selected_bets";
+let savedSelections = [];
+let toastTimer;
+
+function safeText(value) {
+  return String(value ?? "");
+}
+
+function escapeHTML(value) {
+  return safeText(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[char]);
+}
+
+function readSelections() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    savedSelections = Array.isArray(parsed) ? parsed.filter(item =>
+      item && typeof item === "object" &&
+      item.matchId && item.teams && item.selection
+    ) : [];
+  } catch (error) {
+    console.warn("Could not read saved selections:", error);
+    savedSelections = [];
+  }
+}
+
+function parseFixtureDate(timeText) {
+  // Home currently stores fixture time in DD/MM, HH:MM format.
+  const match = safeText(timeText).match(/(\d{1,2})\/(\d{1,2})\s*,?\s*(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const hour = Number(match[3]);
+  const minute = Number(match[4]);
+  const now = new Date();
+  let year = now.getFullYear();
+
+  let date = new Date(year, month, day, hour, minute);
+  // If the date is far in the past, treat it as next year's fixture.
+  const dayDifference = (date - now) / 86400000;
+  if (dayDifference < -180) date = new Date(year + 1, month, day, hour, minute);
+  return date;
+}
+
+function matchesPeriod(item, filter) {
+  if (filter === "all" || filter === "open") return true;
+  const date = parseFixtureDate(item.time);
+  if (!date) return filter === "month"; // Keep undated fixtures visible in a broad month view.
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const daysFromToday = Math.floor((startDate - startToday) / 86400000);
+
+  if (filter === "today") return daysFromToday === 0;
+  if (filter === "week") return daysFromToday >= 0 && daysFromToday <= 6;
+  if (filter === "month") return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  return true;
+}
+
+function renderSelections() {
+  readSelections();
+  const filter = document.getElementById("betFilter").value;
+  const visible = savedSelections.filter(item => matchesPeriod(item, filter));
+  const list = document.getElementById("matchesList");
+  const empty = document.getElementById("emptyState");
+  const message = document.getElementById("emptyMessage");
+
+  document.getElementById("navCount").textContent = String(savedSelections.length);
+  document.getElementById("updatedAt").textContent =
+    "Last updated at " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+
+  if (!visible.length) {
+    list.innerHTML = "";
+    empty.style.display = "block";
+    message.textContent = filter === "open"
+      ? "You do not have any saved match selections"
+      : "No saved match selections found for this filter";
+    return;
+  }
+
+  empty.style.display = "none";
+  list.innerHTML = visible.map(item => {
+    const fixtureTime = safeText(item.time) || "Kick-off time not provided";
+    return `
+      <article class="match-card">
+        <div class="match-top">
+          <div>
+            <div class="league">${escapeHTML(item.league || "Football fixture")}</div>
+            <div class="teams">${escapeHTML(item.teams)}</div>
+          </div>
+          <span class="saved-tag">SAVED</span>
+        </div>
+        <div class="match-meta">
+          <div>
+            <div class="pick-label">Selected outcome</div>
+            <div class="pick-value">${escapeHTML(item.selection)}</div>
+          </div>
+          <div>
+            <div class="pick-label" style="text-align:right">Kick-off</div>
+            <div class="time-value">${escapeHTML(fixtureTime)}</div>
+          </div>
+        </div>
+        <button class="remove-btn" type="button" data-remove="${escapeHTML(item.matchId)}">
+          REMOVE FROM SAVED LIST
+        </button>
+      </article>
+    `;
+  }).join("");
+}
+
+function removeSavedSelection(matchId) {
+  savedSelections = savedSelections.filter(item => String(item.matchId) !== String(matchId));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSelections));
+    showToast("Selection removed from the saved list.");
+    renderSelections();
+  } catch (error) {
+    console.error("Could not update saved selections:", error);
+    showToast("Could not update saved selections on this device.");
+  }
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.style.display = "none"; }, 2400);
+}
+
+function goHome() {
+  window.location.href = "index.html";
+}
+
+document.getElementById("betFilter").addEventListener("change", renderSelections);
+document.getElementById("matchesList").addEventListener("click", event => {
+  const button = event.target.closest("[data-remove]");
+  if (button) removeSavedSelection(button.dataset.remove);
+});
+
+// Refresh when the Home page changes localStorage in another browser tab.
+window.addEventListener("storage", event => {
+  if (event.key === STORAGE_KEY) renderSelections();
+});
+window.addEventListener("pageshow", renderSelections);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) renderSelections();
+});
+
+renderSelections();
+</script>
+</body>
+</html>

@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+
+<meta name="theme-color" content="#090d0f">
+
+<title>JOSKEV BETS — Casino</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,
+body{
+    min-height:100%;
+    background:#e7ece3;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    color:#fff;
+}
+
+button,
+input{
+    font:inherit;
+}
+
+button{
+    border:0;
+    cursor:pointer;
+}
+
+.app{
+    width:100%;
+    max-width:520px;
+    min-height:100vh;
+    margin:auto;
+    background:#090d0f;
+    box-shadow:0 0 30px rgba(0,0,0,.35);
+}
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
+.topbar{
+    height:62px;
+    background:#111820;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 14px;
+    border-bottom:1px solid #20282d;
+}
+
+.logo{
+    color:#d8ff00;
+    font-size:22px;
+    font-weight:900;
+    font-style:italic;
+    letter-spacing:-1px;
+}
+
+.logo span{
+    color:#fff;
+}
+
+.balance-box{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.balance{
+    color:#cfff00;
+    font-size:14px;
+    font-weight:800;
+}
+
+.wallet-btn{
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    background:#d8ff00;
+    color:#111;
+    font-size:18px;
+}
+
+/* =========================================================
+   PAGE HEADER
+========================================================= */
+
+.page-header{
+    padding:18px 14px 12px;
+}
+
+.page-title{
+    font-size:25px;
+    font-weight:900;
+}
+
+.page-subtitle{
+    color:#89939a;
+    font-size:12px;
+    margin-top:5px;
+}
+
+/* =========================================================
+   SEARCH
+========================================================= */
+
+.search{
+    margin:0 14px 14px;
+    height:43px;
+    background:#171d20;
+    border:1px solid #252d31;
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    padding:0 13px;
+}
+
+.search-icon{
+    color:#778087;
+    margin-right:9px;
+}
+
+.search input{
+    width:100%;
+    background:transparent;
+    border:0;
+    outline:0;
+    color:#fff;
+    font-size:13px;
+}
+
+.search input::placeholder{
+    color:#697278;
+}
+
+/* =========================================================
+   CATEGORIES
+========================================================= */
+
+.categories{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:0 14px 14px;
+    scrollbar-width:none;
+}
+
+.categories::-webkit-scrollbar{
+    display:none;
+}
+
+.category{
+    flex:0 0 auto;
+    height:36px;
+    padding:0 15px;
+    border-radius:20px;
+    background:#171d20;
+    border:1px solid #282f33;
+    color:#899198;
+    font-size:12px;
+    font-weight:700;
+}
+
+.category.active{
+    background:#d8ff00;
+    color:#101300;
+    border-color:#d8ff00;
+}
+
+/* =========================================================
+   HERO
+========================================================= */
+
+.hero{
+    margin:0 14px 15px;
+    min-height:145px;
+    border-radius:18px;
+    overflow:hidden;
+    position:relative;
+    background:
+        radial-gradient(
+            circle at 80% 35%,
+            rgba(216,255,0,.28),
+            transparent 35%
+        ),
+        linear-gradient(
+            135deg,
+            #1d2528,
+            #0e1113
+        );
+    border:1px solid #30383c;
+}
+
+.hero:after{
+    content:"";
+    position:absolute;
+    width:180px;
+    height:180px;
+    border-radius:50%;
+    right:-65px;
+    top:-55px;
+    border:35px solid rgba(216,255,0,.08);
+}
+
+.hero-content{
+    position:relative;
+    z-index:2;
+    padding:20px;
+}
+
+.hero-label{
+    color:#d8ff00;
+    font-size:10px;
+    font-weight:900;
+    letter-spacing:1.5px;
+}
+
+.hero h2{
+    font-size:24px;
+    margin-top:6px;
+}
+
+.hero p{
+    color:#9aa3a8;
+    font-size:11px;
+    margin-top:5px;
+}
+
+.hero button{
+    margin-top:14px;
+    background:#d8ff00;
+    color:#101300;
+    padding:9px 16px;
+    border-radius:9px;
+    font-size:12px;
+    font-weight:900;
+}
+
+/* =========================================================
+   SECTION
+========================================================= */
+
+.section{
+    padding:0 14px;
+}
+
+.section-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:10px;
+}
+
+.section-title{
+    font-size:16px;
+    font-weight:900;
+}
+
+.section-link{
+    color:#b6cf00;
+    font-size:11px;
+    font-weight:700;
+}
+
+/* =========================================================
+   GAME GRID
+========================================================= */
+
+.games{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    padding-bottom:18px;
+}
+
+.game{
+    background:#151a1d;
+    border:1px solid #252d31;
+    border-radius:15px;
+    overflow:hidden;
+    position:relative;
+}
+
+.game-image{
+    height:125px;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+}
+
+.game-image:after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(
+        to top,
+        rgba(0,0,0,.55),
+        transparent
+    );
+}
+
+.game-icon{
+    position:relative;
+    z-index:2;
+    font-size:58px;
+    filter:drop-shadow(0 8px 10px rgba(0,0,0,.4));
+}
+
+.game-tag{
+    position:absolute;
+    z-index:3;
+    left:7px;
+    top:7px;
+    padding:4px 7px;
+    border-radius:7px;
+    background:rgba(0,0,0,.55);
+    color:#d8ff00;
+    font-size:8px;
+    font-weight:900;
+}
+
+.game-info{
+    padding:9px;
+}
+
+.game-name{
+    font-size:13px;
+    font-weight:800;
+}
+
+.game-type{
+    color:#727c82;
+    font-size:9px;
+    margin-top:3px;
+}
+
+.play-btn{
+    width:100%;
+    height:32px;
+    border-radius:8px;
+    background:#d8ff00;
+    color:#111;
+    font-size:11px;
+    font-weight:900;
+    margin-top:8px;
+}
+
+/* Game backgrounds */
+
+.slot-bg{
+    background:
+        radial-gradient(circle at 30% 30%,#8b3f12,transparent 35%),
+        linear-gradient(135deg,#241109,#0e0d0d);
+}
+
+.roulette-bg{
+    background:
+        radial-gradient(circle,#7b1016,#21080b 55%,#090909);
+}
+
+.dice-bg{
+    background:
+        radial-gradient(circle at 70% 30%,#4e6b32,transparent 35%),
+        linear-gradient(135deg,#172215,#090d0a);
+}
+
+.blackjack-bg{
+    background:
+        radial-gradient(circle at 50% 40%,#145b3a,transparent 45%),
+        linear-gradient(135deg,#08291d,#07110e);
+}
+
+.mines-bg{
+    background:
+        radial-gradient(circle at 50% 30%,#53319b,transparent 40%),
+        linear-gradient(135deg,#16102b,#09080f);
+}
+
+.plinko-bg{
+    background:
+        radial-gradient(circle,#314d94,transparent 40%),
+        linear-gradient(135deg,#10182c,#080b12);
+}
+
+/* =========================================================
+   GAME MODAL
+========================================================= */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.78);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:100;
+}
+
+.modal.show{
+    display:flex;
+}
+
+.modal-box{
+    width:100%;
+    max-width:520px;
+    max-height:88vh;
+    overflow:auto;
+    background:#111619;
+    border-radius:22px 22px 0 0;
+    padding:16px;
+    border:1px solid #2b3337;
+}
+
+.modal-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.modal-title{
+    font-size:20px;
+    font-weight:900;
+}
+
+.close{
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:#252b2f;
+    color:#fff;
+    font-size:20px;
+}
+
+.demo-badge{
+    margin-top:10px;
+    display:inline-block;
+    padding:5px 8px;
+    border-radius:7px;
+    background:#28260c;
+    border:1px solid #55500c;
+    color:#d8ff00;
+    font-size:9px;
+    font-weight:900;
+}
+
+.demo-game{
+    margin-top:14px;
+    min-height:250px;
+    border-radius:16px;
+    background:#080b0c;
+    border:1px solid #252b2e;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.demo-icon{
+    font-size:75px;
+}
+
+.demo-result{
+    margin-top:12px;
+    min-height:28px;
+    color:#d8ff00;
+    font-size:18px;
+    font-weight:900;
+    text-align:center;
+}
+
+.demo-action{
+    margin-top:15px;
+    width:100%;
+    height:45px;
+    border-radius:10px;
+    background:#d8ff00;
+    color:#111;
+    font-weight:900;
+}
+
+.demo-action:disabled{
+    opacity:.5;
+}
+
+.demo-note{
+    color:#737e84;
+    font-size:10px;
+    line-height:1.5;
+    text-align:center;
+    margin-top:10px;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.demo-notice{
+    margin:0 14px 78px;
+    padding:11px;
+    border-radius:11px;
+    background:#201c0c;
+    border:1px solid #4c430d;
+    color:#c7bb80;
+    font-size:10px;
+    line-height:1.5;
+}
+
+/* =========================================================
+   BOTTOM NAV
+========================================================= */
+
+.bottom-nav{
+    position:fixed;
+    bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:100%;
+    max-width:520px;
+    height:64px;
+    background:#111820;
+    border-top:1px solid #252d32;
+    display:flex;
+    align-items:center;
+    justify-content:space-around;
+    z-index:80;
+}
+
+.nav-item{
+    text-decoration:none;
+    color:#788188;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    font-size:10px;
+    min-width:55px;
+}
+
+.nav-icon{
+    font-size:19px;
+}
+
+.nav-item.active{
+    color:#d8ff00;
+}
+
+@media(max-width:360px){
+
+    .game-image{
+        height:110px;
+    }
+
+    .game-icon{
+        font-size:50px;
+    }
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+
+        <div class="logo">
+            JOSKEV <span>BETS</span>
+        </div>
+
+        <div class="balance-box">
+
+            <div class="balance">
+                <span id="balanceAmount">0.00</span> KES
+            </div>
+
+            <button
+                class="wallet-btn"
+                onclick="goWallet()"
+            >
+                +
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- PAGE HEADER -->
+    <section class="page-header">
+
+        <div class="page-title">
+            Casino 🎰
+        </div>
+
+        <div class="page-subtitle">
+            Play your favourite casino-style games
+        </div>
+
+    </section>
+
+
+    <!-- SEARCH -->
+    <div class="search">
+
+        <span class="search-icon">⌕</span>
+
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search games..."
+            oninput="filterGames()"
+        >
+
+    </div>
+
+
+    <!-- CATEGORIES -->
+    <div class="categories">
+
+        <button
+            class="category active"
+            onclick="selectCategory('all',this)"
+        >
+            All Games
+        </button>
+
+        <button
+            class="category"
+            onclick="selectCategory('slots',this)"
+        >
+            🎰 Slots
+        </button>
+
+        <button
+            class="category"
+            onclick="selectCategory('table',this)"
+        >
+            🎲 Table
+        </button>
+
+        <button
+            class="category"
+            onclick="selectCategory('cards',this)"
+        >
+            🃏 Cards
+        </button>
+
+        <button
+            class="category"
+            onclick="selectCategory('instant',this)"
+        >
+            ⚡ Instant
+        </button>
+
+    </div>
+
+
+    <!-- HERO -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <div class="hero-label">
+                JOSKEV CASINO
+            </div>
+
+            <h2>
+                Play. Spin. Win.
+            </h2>
+
+            <p>
+                Explore our casino-style demo games.
+            </p>
+
+            <button onclick="openGame('Lucky Spin','🎰','slots')">
+                PLAY DEMO
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- POPULAR -->
+    <section class="section">
+
+        <div class="section-head">
+
+            <div class="section-title">
+                Popular Games
+            </div>
+
+            <div class="section-link">
+                VIEW ALL
+            </div>
+
+        </div>
+
+
+        <div class="games" id="gamesGrid">
+
+            <!-- SLOT -->
+            <article
+                class="game"
+                data-name="Lucky Spin"
+                data-category="slots"
+            >
+
+                <div class="game-image slot-bg">
+
+                    <div class="game-tag">
+                        DEMO
+                    </div>
+
+                    <div class="game-icon">
+                        🎰
+                    </div>
+
+                </div>
+
+                <div class="game-info">
+
+                    <div class="game-name">
+                        Lucky Spin
+                    </div>
+
+                    <div class="game-type">
+                        Slots
+                    </div>
+
+                    <button
+                        class="play-btn"
+                        onclick="openGame('Lucky Spin','🎰','slots')"
+                    >
+                        PLAY DEMO
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- ROULETTE -->
+            <article
+                class="game"
+                data-name="Roulette"
+                data-category="table"
+            >
+
+                <div class="game-image roulette-bg">
+
+                    <div class="game-tag">
+                        DEMO
+                    </div>
+
+                    <div class="game-icon">
+                        🎡
+                    </div>
+
+                </div>
+
+                <div class="game-info">
+
+                    <div class="game-name">
+                        Roulette
+                    </div>
+
+                    <div class="game-type">
+                        Table Game
+                    </div>
+
+                    <button
+                        class="play-btn"
+                        onclick="openGame('Roulette','🎡','roulette')"
+                    >
+                        PLAY DEMO
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- DICE -->
+            <article
+                class="game"
+                data-name="Lucky Dice"
+                data-category="instant"
+            >
+
+                <div class="game-image dice-bg">
+
+                    <div class="game-tag">
+                        DEMO
+                    </div>
+
+                    <div class="game-icon">
+                        🎲
+                    </div>
+
+                </div>
+
+                <div class="game-info">
+
+                    <div class="game-name">
+                        Lucky Dice
+                    </div>
+
+                    <div class="game-type">
+                        Instant Game
+                    </div>
+
+                    <button
+                        class="play-btn"
+                        onclick="openGame('Lucky Dice','🎲','dice')"
+                    >
+                        PLAY DEMO
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- BLACKJACK -->
+            <article
+                class="game"
+                data-name="Blackjack"
+                data-category="cards"
+            >
+
+                <div class="game-image blackjack-bg">
+
+                    <div class="game-tag">
+                        DEMO
+                    </div>
+
+                    <div class="game-icon">
+                        🃏
+                    </div>
+
+                </div>
+
+                <div class="game-info">
+
+                    <div class="game-name">
+                        Blackjack
+                    </div>
+
+                    <div class="game-type">
+                        Cards
+                    </div>
+
+                    <button
+                        class="play-btn"
+                        onclick="openGame('Blackjack','🃏','blackjack')"
+                    >
+                        PLAY DEMO
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- MINES -->
+            <article
+                class="game"
+                data-name="Mines"
+                data-category="instant"
+            >
+
+                <div class="game-image mines-bg">
+
+                    <div class="game-tag">
+                        DEMO
+                    </div>
+
+                    <div class="game-icon">
+                        💎
+                    </div>
+
+                </div>
+
+                <div class="game-info">
+
+                    <div class="game-name">
+                        Mines
+                    </div>
+
+                    <div class="game-type">
+                        Instant Game
+                    </div>
+
+                    <button
+                        class="play-btn"
+                        onclick="openGame('Mines','💎','mines')"
+                    >
+                        PLAY DEMO
+                    </button>
+
+                </div>
+
+            </article>
+
+
+            <!-- PLINKO -->
+            <article
+                class="game"
+                data-name="Plinko"
+                data-category="instant"
+            >
+
+                <div class="game-image plinko-bg">
+
+                    <div class="game-tag">
+                        DEMO
+                    </div>
+
+                    <div class="game-icon">
+                        🔵
+                    </div>
+
+                </div>
+
+                <div class="game-info">
+
+                    <div class="game-name">
+                        Plinko
+                    </div>
+
+                    <div class="game-type">
+                        Instant Game
+                    </div>
+
+                    <button
+                        class="play-btn"
+                        onclick="openGame('Plinko','🔵','plinko')"
+                    >
+                        PLAY DEMO
+                    </button>
+
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- DEMO NOTICE -->
+    <div class="demo-notice">
+
+        <strong>CASINO DEMO:</strong>
+        These games are simulated interface demos.
+        They do not perform real-money casino settlement.
+        A production casino requires a secure server-authoritative
+        game system, wallet transactions, licensed game providers,
+        and applicable regulatory controls.
+
+    </div>
+
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+
+        <a
+            href="index.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">⌂</span>
+            <span>Home</span>
+        </a>
+
+        <a
+            href="sports.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">⚽</span>
+            <span>Sports</span>
+        </a>
+
+        <a
+            href="aviator.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">✈</span>
+            <span>Aviator</span>
+        </a>
+
+        <a
+            href="casino.html"
+            class="nav-item active"
+        >
+            <span class="nav-icon">🎰</span>
+            <span>Casino</span>
+        </a>
+
+        <a
+            href="profile.html"
+            class="nav-item"
+        >
+            <span class="nav-icon">●</span>
+            <span>Profile</span>
+        </a>
+
+    </nav>
+
+</div>
+
+
+<!-- =========================================================
+     GAME MODAL
+========================================================= -->
+
+<div
+    class="modal"
+    id="gameModal"
+    onclick="closeOutside(event)"
+>
+
+    <div
+        class="modal-box"
+        onclick="event.stopPropagation()"
+    >
+
+        <div class="modal-top">
+
+            <div
+                class="modal-title"
+                id="modalTitle"
+            >
+                Lucky Spin
+            </div>
+
+            <button
+                class="close"
+                onclick="closeGame()"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div class="demo-badge">
+            DEMO GAME
+        </div>
+
+        <div class="demo-game">
+
+            <div
+                class="demo-icon"
+                id="demoIcon"
+            >
+                🎰
+            </div>
+
+            <div
+                class="demo-result"
+                id="demoResult"
+            >
+                Ready to play
+            </div>
+
+            <button
+                class="demo-action"
+                id="demoAction"
+                onclick="playDemo()"
+            >
+                PLAY DEMO
+            </button>
+
+            <div class="demo-note">
+                Results are randomly simulated and have no
+                real-money value.
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   SUPABASE
+========================================================= */
+
+const SUPABASE_URL =
+    "https://aiybmpxulqyyvvavwohe.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+
+let supabaseClient = null;
+
+if(
+    window.supabase &&
+    SUPABASE_URL &&
+    SUPABASE_PUBLISHABLE_KEY
+){
+
+    supabaseClient =
+        window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY
+        );
+
+}
+
+
+/* =========================================================
+   STATE
+========================================================= */
+
+let currentGame = "";
+
+let currentIcon = "";
+
+let currentCategory = "all";
+
+
+/* =========================================================
+   AUTH
+========================================================= */
+
+async function checkAuth(){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient.auth.getSession();
+
+        if(error){
+
+            console.warn(
+                "Auth error:",
+                error
+            );
+
+            return;
+        }
+
+        if(!data.session){
+
+            window.location.href =
+                "index.html";
+
+            return;
+        }
+
+        await loadWallet(
+            data.session.user.id
+        );
+
+    }catch(error){
+
+        console.warn(
+            "Authentication failed:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   WALLET
+========================================================= */
+
+async function loadWallet(userId){
+
+    if(!supabaseClient){
+        return;
+    }
+
+    try{
+
+        const {
+            data,
+            error
+        } =
+        await supabaseClient
+            .from("wallets")
+            .select("balance_kes")
+            .eq("user_id",userId)
+            .maybeSingle();
+
+        if(error){
+
+            console.warn(
+                "Wallet error:",
+                error
+            );
+
+            return;
+        }
+
+        if(
+            data &&
+            typeof data.balance_kes === "number"
+        ){
+
+            document.getElementById(
+                "balanceAmount"
+            ).textContent =
+                Number(
+                    data.balance_kes
+                ).toFixed(2);
+
+        }
+
+    }catch(error){
+
+        console.warn(
+            "Wallet loading error:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   CATEGORY
+========================================================= */
+
+function selectCategory(
+    category,
+    button
+){
+
+    currentCategory =
+        category;
+
+    document
+        .querySelectorAll(
+            ".category"
+        )
+        .forEach(function(item){
+
+            item.classList.remove(
+                "active"
+            );
+
+        });
+
+    button.classList.add(
+        "active"
+    );
+
+    filterGames();
+
+}
+
+
+/* =========================================================
+   FILTER
+========================================================= */
+
+function filterGames(){
+
+    const search =
+        document.getElementById(
+            "searchInput"
+        ).value
+        .trim()
+        .toLowerCase();
+
+    document
+        .querySelectorAll(
+            ".game"
+        )
+        .forEach(function(game){
+
+            const name =
+                game.dataset.name
+                    .toLowerCase();
+
+            const category =
+                game.dataset.category;
+
+            const matchesSearch =
+                name.includes(search);
+
+            const matchesCategory =
+                currentCategory === "all" ||
+                category === currentCategory;
+
+            game.style.display =
+                matchesSearch &&
+                matchesCategory
+                ? ""
+                : "none";
+
+        });
+
+}
+
+
+/* =========================================================
+   OPEN GAME
+========================================================= */
+
+function openGame(
+    name,
+    icon,
+    type
+){
+
+    currentGame =
+        type;
+
+    currentIcon =
+        icon;
+
+    document.getElementById(
+        "modalTitle"
+    ).textContent =
+        name;
+
+    document.getElementById(
+        "demoIcon"
+    ).textContent =
+        icon;
+
+    document.getElementById(
+        "demoResult"
+    ).textContent =
+        "Ready to play";
+
+    const button =
+        document.getElementById(
+            "demoAction"
+        );
+
+    button.disabled = false;
+
+    button.textContent =
+        "PLAY DEMO";
+
+    document.getElementById(
+        "gameModal"
+    ).classList.add(
+        "show"
+    );
+
+}
+
+
+/* =========================================================
+   CLOSE GAME
+========================================================= */
+
+function closeGame(){
+
+    document.getElementById(
+        "gameModal"
+    ).classList.remove(
+        "show"
+    );
+
+}
+
+
+function closeOutside(event){
+
+    if(
+        event.target.id ===
+        "gameModal"
+    ){
+
+        closeGame();
+
+    }
+
+}
+
+
+/* =========================================================
+   PLAY DEMO
+========================================================= */
+
+function playDemo(){
+
+    const button =
+        document.getElementById(
+            "demoAction"
+        );
+
+    const result =
+        document.getElementById(
+            "demoResult"
+        );
+
+    button.disabled = true;
+
+    button.textContent =
+        "PLAYING...";
+
+    result.textContent =
+        "Running demo...";
+
+    setTimeout(function(){
+
+        let output = "";
+
+        if(currentGame === "slots"){
+
+            const symbols = [
+                "🍒",
+                "🍋",
+                "7️⃣",
+                "💎",
+                "⭐"
+            ];
+
+            const a =
+                symbols[
+                    Math.floor(
+                        Math.random()
+                        * symbols.length
+                    )
+                ];
+
+            const b =
+                symbols[
+                    Math.floor(
+                        Math.random()
+                        * symbols.length
+                    )
+                ];
+
+            const c =
+                symbols[
+                    Math.floor(
+                        Math.random()
+                        * symbols.length
+                    )
+                ];
+
+            output =
+                a + " " +
+                b + " " +
+                c;
+
+        }
+
+        else if(
+            currentGame ===
+            "roulette"
+        ){
+
+            const number =
+                Math.floor(
+                    Math.random() * 37
+                );
+
+            output =
+                "Roulette: " +
+                number;
+
+        }
+
+        else if(
+            currentGame ===
+            "dice"
+        ){
+
+            const number =
+                Math.floor(
+                    Math.random() * 6
+                ) + 1;
+
+            output =
+                "🎲 You rolled " +
+                number;
+
+        }
+
+        else if(
+            currentGame ===
+            "blackjack"
+        ){
+
+            const player =
+                Math.floor(
+                    Math.random() * 11
+                ) + 11;
+
+            const dealer =
+                Math.floor(
+                    Math.random() * 11
+                ) + 10;
+
+            if(player > dealer){
+
+                output =
+                    "You win the demo! " +
+                    player +
+                    " vs " +
+                    dealer;
+
+            }else if(player === dealer){
+
+                output =
+                    "Demo draw! " +
+                    player +
+                    " vs " +
+                    dealer;
+
+            }else{
+
+                output =
+                    "Dealer wins demo. " +
+                    dealer +
+                    " vs " +
+                    player;
+
+            }
+
+        }
+
+        else if(
+            currentGame ===
+            "mines"
+        ){
+
+            const safe =
+                Math.random() > .35;
+
+            output =
+                safe
+                ? "💎 Safe tile!"
+                : "💣 Mine!";
+
+        }
+
+        else if(
+            currentGame ===
+            "plinko"
+        ){
+
+            const multipliers = [
+                "0.50x",
+                "1.00x",
+                "1.50x",
+                "2.00x",
+                "5.00x"
+            ];
+
+            output =
+                "Plinko result: " +
+                multipliers[
+                    Math.floor(
+                        Math.random()
+                        * multipliers.length
+                    )
+                ];
+
+        }
+
+        else{
+
+            output =
+                "🎉 Demo result generated!";
+
+        }
+
+        result.textContent =
+            output;
+
+        button.disabled = false;
+
+        button.textContent =
+            "PLAY AGAIN";
+
+    },700);
+
+}
+
+
+/* =========================================================
+   WALLET
+========================================================= */
+
+function goWallet(){
+
+    window.location.href =
+        "wallet.html";
+
+}
+
+
+/* =========================================================
+   INITIALIZE
+========================================================= */
+
+checkAuth();
+
+</script>
+
+</body>
+</html>
