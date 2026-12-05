@@ -56,6 +56,8 @@ button{border:0;cursor:pointer}
 .payment-link{height:46px;border-radius:10px;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap}
 .cashia{background:#d91e5a}
 .mpesa{background:#47790d}
+.payment-link[aria-disabled="true"]{opacity:.72;pointer-events:none;cursor:wait}
+.payment-link.mpesa[aria-busy="true"]{letter-spacing:.1px}
 .payment-icon{font-size:20px;font-weight:900}
 .free-deposit{font-size:10px;color:#c43b65;background:#fff;border-radius:8px;padding:2px 6px;position:absolute;right:0;top:-9px;font-weight:800}
 .payment-wrap{position:relative}
@@ -298,14 +300,14 @@ body{font-weight:400;-webkit-font-smoothing:antialiased;text-rendering:optimizeL
 
       <div class="amount-box">
         <button class="amount-control" type="button" aria-label="Decrease withdrawal amount" onclick="changeWithdrawAmount(-10)">−</button>
-        <input id="withdrawAmount" class="amount-input" type="number" min="1" step="10" placeholder="Enter amount to withdraw" inputmode="numeric">
+        <input id="withdrawAmount" class="amount-input" type="number" min="50" step="1" placeholder="Enter amount to withdraw (min KES 50)" inputmode="numeric">
         <button class="amount-control" type="button" aria-label="Increase withdrawal amount" onclick="changeWithdrawAmount(10)">+</button>
       </div>
-      <div class="withdraw-hint">Choose your preferred withdrawal method below.</div>
+      <div class="withdraw-hint">Minimum withdrawal KES 50. Money is sent to the M-PESA number registered on your profile.</div>
 
       <div class="withdraw-actions">
         <a class="withdraw-link withdraw-cashia" href="#" onclick="showWithdrawalUnavailable(event)"><span class="payment-icon">◉</span>Withdraw with Cashia</a>
-        <a class="withdraw-link withdraw-mpesa" href="#" onclick="showWithdrawalUnavailable(event)"><span class="payment-icon">♧</span>Withdraw with Mpesa</a>
+        <a class="withdraw-link withdraw-mpesa" href="#" onclick="makeWithdrawal(event)"><span class="payment-icon">♧</span>Withdraw with Mpesa</a>
       </div>
     </section>
 
@@ -438,6 +440,7 @@ let supabaseClient = null;
 let currentSession = null;
 let currentRegisteredPhone = "";
 let walletRealtimeChannel = null;
+let depositInProgress = false;
 
 
 /* =========================================================
@@ -1025,7 +1028,7 @@ function showCashiaUnavailable(event){
 
 function showWithdrawalUnavailable(event){
     if(event) event.preventDefault();
-    showStatus("Withdrawals are not connected yet.", "info");
+    showStatus("Cashia withdrawals are not connected yet. Please use M-PESA.", "info");
 }
 
 function normalizeKenyanPhone(value){
@@ -1044,6 +1047,9 @@ function normalizeKenyanPhone(value){
 
 async function makeDeposit(event){
     if(event) event.preventDefault();
+
+    // Ignore repeat taps while the M-PESA request is being submitted.
+    if(depositInProgress) return;
 
     if(!supabaseClient || !currentSession || !currentSession.access_token){
         showStatus("Your login session is missing or invalid. Please sign in again.", "error");
@@ -1065,30 +1071,36 @@ async function makeDeposit(event){
         return;
     }
 
-    const depositLinks = document.querySelectorAll(".payment-link.mpesa");
-    depositLinks.forEach(link => link.setAttribute("aria-disabled","true"));
-    const originalText = depositLinks[0]?.textContent || "Deposit with Mpesa";
-    if(depositLinks[0]) depositLinks[0].textContent = "Processing...";
+    const depositButton = document.querySelector(".payment-link.mpesa");
+    if(!depositButton) return;
+
+    const originalMarkup = depositButton.innerHTML;
+    depositInProgress = true;
+    depositButton.setAttribute("aria-disabled", "true");
+    depositButton.setAttribute("aria-busy", "true");
+    depositButton.setAttribute("tabindex", "-1");
+    depositButton.textContent = "Processing...";
+    showStatus("Sending the M-PESA payment request. Keep this page open and check your phone for the prompt.", "info");
 
     try{
         const response = await fetch(`${SUPABASE_URL}/functions/v1/create-deposit`, {
-            method:"POST",
-            headers:{
-                "Content-Type":"application/json",
-                "apikey":SUPABASE_PUBLISHABLE_KEY,
-                "Authorization":`Bearer ${currentSession.access_token}`
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": SUPABASE_PUBLISHABLE_KEY,
+                "Authorization": `Bearer ${currentSession.access_token}`
             },
-            body:JSON.stringify({
+            body: JSON.stringify({
                 amount,
                 phone,
-                paymentMethod:"M-PESA"
+                paymentMethod: "M-PESA"
             })
         });
 
         let result = {};
         try { result = await response.json(); } catch { result = {}; }
 
-        if(!response.ok){
+        if(!response.ok || result.success === false){
             throw new Error(
                 result.message ||
                 result.error ||
@@ -1097,22 +1109,118 @@ async function makeDeposit(event){
             );
         }
 
+        depositButton.textContent = "Prompt sent — check phone";
         showStatus(
-            result.message || "M-PESA payment request sent to your registered phone. Complete the payment on your phone.",
+            result.message || "M-PESA has accepted the payment request. Check your phone and enter your M-PESA PIN to complete the payment.",
             "success"
         );
 
-        // Keep the selected amount visible in the profile, as requested.
-        setTimeout(async () => {
-            await loadWallet();
-        }, 2500);
+        // This refresh only reads the wallet. The verified M-PESA callback
+        // must update the wallet row before the balance changes.
+        await loadWallet();
+
+        // Keep the button locked briefly so the confirmation is visible and
+        // prevent accidental duplicate payment prompts.
+        await new Promise(resolve => setTimeout(resolve, 3500));
 
     }catch(error){
         console.error("Deposit error:", error);
-        showStatus(error.message || "Could not create the M-PESA deposit request.", "error");
+        showStatus(
+            error.message || "Could not send the M-PESA payment request. Please check your phone before trying again.",
+            "error"
+        );
     }finally{
-        depositLinks.forEach(link => link.removeAttribute("aria-disabled"));
-        if(depositLinks[0]) depositLinks[0].textContent = originalText;
+        depositInProgress = false;
+        depositButton.innerHTML = originalMarkup;
+        depositButton.removeAttribute("aria-disabled");
+        depositButton.removeAttribute("aria-busy");
+        depositButton.removeAttribute("tabindex");
+    }
+}
+
+
+let withdrawalInProgress = false;
+let withdrawalRequestKey = null;
+let withdrawalRequestAmount = null;
+
+async function makeWithdrawal(event){
+    if(event) event.preventDefault();
+    if(withdrawalInProgress) return;
+
+    if(!supabaseClient || !currentSession || !currentSession.access_token){
+        showStatus("Your login session is missing or invalid. Please sign in again.", "error");
+        return;
+    }
+
+    const amountInput = document.getElementById("withdrawAmount");
+    const amount = Number(amountInput?.value);
+
+    if(!Number.isSafeInteger(amount) || amount < 50){
+        showStatus("Minimum withdrawal is KES 50. Enter a whole-number amount.", "error");
+        amountInput?.focus();
+        return;
+    }
+
+    // Reuse the same idempotency key if the previous request had an
+    // uncertain network result. A changed amount gets a fresh key.
+    if(!withdrawalRequestKey || withdrawalRequestAmount !== amount){
+        withdrawalRequestKey = crypto.randomUUID();
+        withdrawalRequestAmount = amount;
+    }
+
+    const button = document.querySelector(".withdraw-link.withdraw-mpesa");
+    if(!button) return;
+
+    const originalMarkup = button.innerHTML;
+    withdrawalInProgress = true;
+    button.setAttribute("aria-disabled", "true");
+    button.setAttribute("aria-busy", "true");
+    button.setAttribute("tabindex", "-1");
+    button.textContent = "Processing...";
+
+    showStatus("Submitting your withdrawal request. Your registered M-PESA number will be used.", "info");
+
+    try{
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/request-withdrawal`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": SUPABASE_PUBLISHABLE_KEY,
+                "Authorization": `Bearer ${currentSession.access_token}`
+            },
+            body: JSON.stringify({
+                amount_kes: amount,
+                idempotency_key: withdrawalRequestKey
+            })
+        });
+
+        let result = {};
+        try { result = await response.json(); } catch { result = {}; }
+
+        if(!response.ok){
+            throw new Error(result.error || result.message || `Withdrawal request failed (${response.status}).`);
+        }
+
+        if(result.status === "otp_required"){
+            showStatus("Paystack requires business-owner OTP approval. Your funds remain reserved; do not submit another withdrawal.", "info");
+        }else if(result.status === "processing" || result.duplicate_request){
+            showStatus(result.message || "Withdrawal submitted. Waiting for Paystack confirmation. Do not submit it again.", "success");
+        }else{
+            showStatus(result.message || "Withdrawal request received.", "info");
+        }
+
+        await loadWallet();
+
+    }catch(error){
+        console.error("Withdrawal error:", error);
+        // Keep the key so a retry cannot create a second payout.
+        showStatus(error.message || "The request result is uncertain. Retry using the same amount; the same request ID will be reused.", "error");
+    }finally{
+        withdrawalInProgress = false;
+        button.innerHTML = originalMarkup;
+        button.removeAttribute("aria-disabled");
+        button.removeAttribute("aria-busy");
+        button.removeAttribute("tabindex");
     }
 }
 
