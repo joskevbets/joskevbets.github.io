@@ -15,58 +15,22 @@ const DETAILS_CACHE_DURATION = 5 * 60 * 1000;
 const cache = new Map();
 
 const SPORTS = {
-    football: {
-        host: 'v3.football.api-sports.io',
-        path: '/fixtures'
-    },
-    basketball: {
-        host: 'v1.basketball.api-sports.io',
-        path: '/games'
-    },
-    baseball: {
-        host: 'v1.baseball.api-sports.io',
-        path: '/games'
-    },
-    formula1: {
-        host: 'v1.formula-1.api-sports.io',
-        path: '/races'
-    },
-    handball: {
-        host: 'v1.handball.api-sports.io',
-        path: '/games'
-    },
-    hockey: {
-        host: 'v1.hockey.api-sports.io',
-        path: '/games'
-    },
-    mma: {
-        host: 'v1.mma.api-sports.io',
-        path: '/fights'
-    },
-    nfl: {
-        host: 'v1.american-football.api-sports.io',
-        path: '/games'
-    },
-    rugby: {
-        host: 'v1.rugby.api-sports.io',
-        path: '/games'
-    },
-    volleyball: {
-        host: 'v1.volleyball.api-sports.io',
-        path: '/games'
-    },
-    afl: {
-        host: 'v1.afl.api-sports.io',
-        path: '/games'
-    }
+    football: { host: 'v3.football.api-sports.io', path: '/fixtures' },
+    basketball: { host: 'v1.basketball.api-sports.io', path: '/games' },
+    baseball: { host: 'v1.baseball.api-sports.io', path: '/games' },
+    formula1: { host: 'v1.formula-1.api-sports.io', path: '/races' },
+    handball: { host: 'v1.handball.api-sports.io', path: '/games' },
+    hockey: { host: 'v1.hockey.api-sports.io', path: '/games' },
+    mma: { host: 'v1.mma.api-sports.io', path: '/fights' },
+    nfl: { host: 'v1.american-football.api-sports.io', path: '/games' },
+    rugby: { host: 'v1.rugby.api-sports.io', path: '/games' },
+    volleyball: { host: 'v1.volleyball.api-sports.io', path: '/games' },
+    afl: { host: 'v1.afl.api-sports.io', path: '/games' }
 };
 
-
-/* RESPONSE */
+const FREE_PLAN_SEASONS = [2024, 2023, 2022];
 
 function send(res, status, data) {
-    if (res.headersSent) return;
-
     res.writeHead(status, {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -78,12 +42,8 @@ function send(res, status, data) {
     res.end(JSON.stringify(data));
 }
 
-
-/* API REQUEST */
-
 function fetchApi(host, path) {
     return new Promise((resolve, reject) => {
-
         const request = https.request({
             hostname: host,
             path,
@@ -93,7 +53,6 @@ function fetchApi(host, path) {
                 'Accept': 'application/json'
             }
         }, response => {
-
             let body = '';
 
             response.setEncoding('utf8');
@@ -103,36 +62,25 @@ function fetchApi(host, path) {
             });
 
             response.on('end', () => {
-
                 let parsed;
 
                 try {
                     parsed = JSON.parse(body);
                 } catch {
-                    reject(new Error(
-                        `Invalid JSON response. HTTP ${response.statusCode}`
-                    ));
+                    reject(new Error('Invalid response from sports provider'));
                     return;
                 }
 
-                if (
-                    response.statusCode < 200 ||
-                    response.statusCode >= 300
-                ) {
-                    reject(new Error(
-                        parsed.message ||
-                        `Provider returned HTTP ${response.statusCode}`
-                    ));
+                if (response.statusCode < 200 || response.statusCode >= 300) {
+                    reject(new Error(parsed.message || `Provider returned ${response.statusCode}`));
                     return;
                 }
 
                 if (
                     parsed.errors &&
-                    Object.keys(parsed.errors).length > 0
+                    Object.keys(parsed.errors).length
                 ) {
-                    reject(new Error(
-                        JSON.stringify(parsed.errors)
-                    ));
+                    reject(new Error(JSON.stringify(parsed.errors)));
                     return;
                 }
 
@@ -141,27 +89,18 @@ function fetchApi(host, path) {
         });
 
         request.setTimeout(20000, () => {
-            request.destroy(
-                new Error('Sports API request timed out')
-            );
+            request.destroy(new Error('Sports API request timed out'));
         });
 
         request.on('error', reject);
-
         request.end();
     });
 }
 
-
-/* CACHE */
-
 function cachedResult(key, duration) {
     const item = cache.get(key);
 
-    if (
-        item &&
-        Date.now() - item.time < duration
-    ) {
+    if (item && Date.now() - item.time < duration) {
         return item.data;
     }
 
@@ -175,29 +114,8 @@ function saveCache(key, data) {
     });
 }
 
-
-/* CHECK WHETHER RESPONSE CONTAINS DATA */
-
-function hasData(value) {
-    if (Array.isArray(value)) {
-        return value.length > 0;
-    }
-
-    if (value && typeof value === 'object') {
-        return Object.keys(value).length > 0;
-    }
-
-    return value !== null && value !== undefined;
-}
-
-
-/* STATIC PAGE */
-
 function serveStatic(req, res) {
-    if (
-        req.url === '/' ||
-        req.url === '/index.html'
-    ) {
+    if (req.url === '/' || req.url === '/index.html') {
         res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8'
         });
@@ -213,11 +131,7 @@ function serveStatic(req, res) {
     return false;
 }
 
-
-/* FIXTURES ENDPOINT */
-
 async function handleEvents(url, res, sport) {
-
     const config = SPORTS[sport];
 
     if (!config) {
@@ -225,7 +139,6 @@ async function handleEvents(url, res, sport) {
             error: 'Unsupported sport',
             availableSports: Object.keys(SPORTS)
         });
-
         return;
     }
 
@@ -237,20 +150,15 @@ async function handleEvents(url, res, sport) {
         send(res, 400, {
             error: 'Date must be YYYY-MM-DD'
         });
-
         return;
     }
 
     const key = `events:${sport}:${date}`;
 
-    const force =
-        url.searchParams.get('refresh') === '1';
+    const force = url.searchParams.get('refresh') === '1';
 
     if (!force) {
-        const cached = cachedResult(
-            key,
-            CACHE_DURATION
-        );
+        const cached = cachedResult(key, CACHE_DURATION);
 
         if (cached) {
             send(res, 200, cached);
@@ -258,13 +166,14 @@ async function handleEvents(url, res, sport) {
         }
     }
 
-    const query = new URLSearchParams({
-        date,
-        timezone: 'Africa/Nairobi'
-    });
+    const query = new URLSearchParams({ date });
+
+    // Only the football API uses this timezone parameter here.
+    if (sport === 'football') {
+        query.set('timezone', 'Africa/Nairobi');
+    }
 
     try {
-
         const providerData = await fetchApi(
             config.host,
             `${config.path}?${query.toString()}`
@@ -288,14 +197,9 @@ async function handleEvents(url, res, sport) {
         send(res, 200, result);
 
     } catch (error) {
-
-        console.error(
-            `EVENTS ERROR (${sport}):`,
-            error.message
-        );
+        console.error(`Events error (${sport}):`, error.message);
 
         send(res, 502, {
-            success: false,
             error: 'Unable to retrieve sports data',
             details: error.message,
             sport,
@@ -304,17 +208,124 @@ async function handleEvents(url, res, sport) {
     }
 }
 
+function hasData(value) {
+    if (Array.isArray(value)) {
+        return value.length > 0;
+    }
 
-/* FOOTBALL MATCH DETAILS */
+    if (value && typeof value === 'object') {
+        return Object.keys(value).length > 0;
+    }
+
+    return Boolean(value);
+}
+
+async function fetchFootballDetailsForSeason(
+    name,
+    home,
+    away,
+    league,
+    season
+) {
+    const host = SPORTS.football.host;
+
+    let path;
+
+    if (name === 'headToHead') {
+        path =
+            `/fixtures/headtohead?h2h=${home}-${away}`;
+    } else if (name === 'homeForm') {
+        path =
+            `/fixtures?team=${home}&last=5&season=${season}`;
+    } else if (name === 'awayForm') {
+        path =
+            `/fixtures?team=${away}&last=5&season=${season}`;
+    } else if (name === 'homeStatistics') {
+        path =
+            `/teams/statistics?league=${league}&season=${season}&team=${home}`;
+    } else if (name === 'awayStatistics') {
+        path =
+            `/teams/statistics?league=${league}&season=${season}&team=${away}`;
+    } else if (name === 'standings') {
+        path =
+            `/standings?league=${league}&season=${season}`;
+    }
+
+    return fetchApi(host, path);
+}
+
+async function fetchWithSeasonFallback(
+    name,
+    home,
+    away,
+    league,
+    requestedSeason
+) {
+    const seasons = [
+        Number(requestedSeason),
+        ...FREE_PLAN_SEASONS
+    ].filter((season, index, array) => {
+        return array.indexOf(season) === index;
+    });
+
+    const attempts = [];
+
+    for (const season of seasons) {
+        try {
+            const result = await fetchFootballDetailsForSeason(
+                name,
+                home,
+                away,
+                league,
+                season
+            );
+
+            const data = result.response;
+
+            if (hasData(data)) {
+                return {
+                    success: true,
+                    data,
+                    season,
+                    historical: season !== Number(requestedSeason),
+                    message: null
+                };
+            }
+
+            attempts.push({
+                season,
+                message: 'No data returned'
+            });
+
+        } catch (error) {
+            attempts.push({
+                season,
+                message: error.message
+            });
+
+            console.error(
+                `MATCH DETAILS ERROR (${name}, ${season}):`,
+                error.message
+            );
+        }
+    }
+
+    return {
+        success: false,
+        data: [],
+        season: null,
+        historical: false,
+        message: attempts
+            .map(item => `${item.season}: ${item.message}`)
+            .join(' | ')
+    };
+}
 
 async function handleFootballDetails(url, res) {
-
     const home = url.searchParams.get('home');
     const away = url.searchParams.get('away');
     const league = url.searchParams.get('league');
     const season = url.searchParams.get('season');
-
-    /* Validate IDs */
 
     if (
         !/^\d+$/.test(home || '') ||
@@ -322,33 +333,14 @@ async function handleFootballDetails(url, res) {
         !/^\d+$/.test(league || '') ||
         !/^\d{4}$/.test(season || '')
     ) {
-
         send(res, 400, {
-            success: false,
-            error: 'Invalid match information.',
-            received: {
-                home,
-                away,
-                league,
-                season
-            }
+            error: 'Valid home, away, league and season IDs are required.'
         });
 
         return;
     }
 
-    console.log(
-        'MATCH DETAILS REQUEST:',
-        JSON.stringify({
-            home,
-            away,
-            league,
-            season
-        })
-    );
-
-    const key =
-        `details:${home}:${away}:${league}:${season}`;
+    const key = `details:${home}:${away}:${league}:${season}`;
 
     const cached = cachedResult(
         key,
@@ -360,165 +352,119 @@ async function handleFootballDetails(url, res) {
         return;
     }
 
-    const host = SPORTS.football.host;
-
-    /*
-       Each endpoint is requested independently.
-       A failure in one endpoint will not stop the others.
-    */
-
-    const requests = {
-
-        headToHead:
-            '/fixtures/headtohead?' +
-            new URLSearchParams({
-                h2h: `${home}-${away}`,
-                last: '5'
-            }),
-
-        homeForm:
-            '/fixtures?' +
-            new URLSearchParams({
-                team: home,
-                last: '5',
-                season
-            }),
-
-        awayForm:
-            '/fixtures?' +
-            new URLSearchParams({
-                team: away,
-                last: '5',
-                season
-            }),
-
-        homeStatistics:
-            '/teams/statistics?' +
-            new URLSearchParams({
-                league,
-                season,
-                team: home
-            }),
-
-        awayStatistics:
-            '/teams/statistics?' +
-            new URLSearchParams({
-                league,
-                season,
-                team: away
-            }),
-
-        standings:
-            '/standings?' +
-            new URLSearchParams({
-                league,
-                season
-            })
-    };
-
-    const entries = Object.entries(requests);
-
-    const results = await Promise.allSettled(
-        entries.map(([, path]) => fetchApi(host, path))
-    );
+    console.log('MATCH DETAILS REQUEST:', JSON.stringify({
+        home,
+        away,
+        league,
+        season
+    }));
 
     const details = {};
     const availability = {};
     const diagnostics = {};
+    const actualSeasons = {};
 
-    let successfulDataCount = 0;
+    // Head-to-head does not use the restricted Last parameter.
+    try {
+        const h2h = await fetchFootballDetailsForSeason(
+            'headToHead',
+            home,
+            away,
+            league,
+            season
+        );
 
-    entries.forEach(([name, path], index) => {
+        details.headToHead = h2h.response || [];
 
+        availability.headToHead = true;
+
+        diagnostics.headToHead = {
+            success: true,
+            records: details.headToHead.length
+        };
+
+    } catch (error) {
+        details.headToHead = [];
+        availability.headToHead = false;
+
+        diagnostics.headToHead = {
+            success: false,
+            message: error.message
+        };
+
+        console.error(
+            'MATCH DETAILS ERROR (headToHead):',
+            error.message
+        );
+    }
+
+    const names = [
+        'homeForm',
+        'awayForm',
+        'homeStatistics',
+        'awayStatistics',
+        'standings'
+    ];
+
+    const results = await Promise.all(
+        names.map(name =>
+            fetchWithSeasonFallback(
+                name,
+                home,
+                away,
+                league,
+                season
+            )
+        )
+    );
+
+    names.forEach((name, index) => {
         const result = results[index];
 
-        if (result.status === 'fulfilled') {
+        details[name] = result.data;
+        availability[name] = result.success;
 
-            const responseData =
-                result.value.response ?? [];
+        diagnostics[name] = {
+            success: result.success,
+            message: result.message,
+            records: Array.isArray(result.data)
+                ? result.data.length
+                : hasData(result.data) ? 1 : 0,
+            seasonUsed: result.season,
+            historical: result.historical
+        };
 
-            details[name] = responseData;
-
-            availability[name] = true;
-
-            if (hasData(responseData)) {
-                successfulDataCount++;
-                diagnostics[name] = {
-                    success: true,
-                    message: 'Data received',
-                    records: Array.isArray(responseData)
-                        ? responseData.length
-                        : 1
-                };
-            } else {
-                diagnostics[name] = {
-                    success: true,
-                    message: 'API returned an empty response',
-                    records: 0
-                };
-            }
-
-        } else {
-
-            details[name] = [];
-            availability[name] = false;
-
-            diagnostics[name] = {
-                success: false,
-                message: result.reason.message,
-                endpoint: path
-            };
-
-            console.error(
-                `MATCH DETAILS ERROR (${name}):`,
-                result.reason.message
-            );
+        if (result.season) {
+            actualSeasons[name] = result.season;
         }
     });
 
     const result = {
         success: true,
-
         home,
         away,
         league,
         season,
-
         details,
-
         availability,
-
         diagnostics,
-
-        hasData: successfulDataCount > 0,
-
+        actualSeasons,
         updatedAt: new Date().toISOString()
     };
 
-    /*
-       Important:
-       Do not cache a completely empty response.
-       This prevents failed requests being stored for five minutes.
-    */
+    const hasAnyData = Object.values(details).some(hasData);
 
-    if (successfulDataCount > 0) {
+    if (hasAnyData) {
         saveCache(key, result);
     }
 
     send(res, 200, result);
 }
 
-
-/* MAIN REQUEST HANDLER */
-
 async function handleRequest(req, res) {
-
     const origin = req.headers.origin;
 
-    if (
-        origin &&
-        origin !== ALLOWED_ORIGIN
-    ) {
+    if (origin && origin !== ALLOWED_ORIGIN) {
         send(res, 403, {
             error: 'Origin not allowed'
         });
@@ -527,7 +473,6 @@ async function handleRequest(req, res) {
     }
 
     if (req.method === 'OPTIONS') {
-
         res.writeHead(204, {
             'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
             'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -536,7 +481,6 @@ async function handleRequest(req, res) {
         });
 
         res.end();
-
         return;
     }
 
@@ -553,10 +497,12 @@ async function handleRequest(req, res) {
         `http://${req.headers.host}`
     );
 
-    /* HEALTH CHECK */
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+        serveStatic(req, res);
+        return;
+    }
 
     if (url.pathname === '/api/health') {
-
         send(res, 200, {
             ok: true,
             apiKeyConfigured: Boolean(API_KEY),
@@ -566,26 +512,19 @@ async function handleRequest(req, res) {
         return;
     }
 
-    if (serveStatic(req, res)) return;
-
     if (!API_KEY) {
-
         send(res, 500, {
-            success: false,
             error: 'API_SPORTS_KEY is not configured on Render'
         });
 
         return;
     }
 
-    /* SPORTS FIXTURES */
-
     const eventsMatch = url.pathname.match(
         /^\/api\/sports\/([a-z0-9-]+)\/events$/
     );
 
     if (eventsMatch) {
-
         await handleEvents(
             url,
             res,
@@ -595,15 +534,8 @@ async function handleRequest(req, res) {
         return;
     }
 
-    /* MATCH DETAILS */
-
-    if (
-        url.pathname ===
-        '/api/football/match-details'
-    ) {
-
+    if (url.pathname === '/api/football/match-details') {
         await handleFootballDetails(url, res);
-
         return;
     }
 
@@ -612,21 +544,12 @@ async function handleRequest(req, res) {
     });
 }
 
-
-/* SERVER */
-
 const server = http.createServer((req, res) => {
-
     handleRequest(req, res).catch(error => {
-
-        console.error(
-            'SERVER ERROR:',
-            error.message
-        );
+        console.error('Server error:', error);
 
         if (!res.headersSent) {
             send(res, 500, {
-                success: false,
                 error: 'Internal server error',
                 details: error.message
             });
@@ -634,9 +557,7 @@ const server = http.createServer((req, res) => {
     });
 });
 
-
 server.listen(PORT, '0.0.0.0', () => {
-
     console.log(
         `JOSKEV SPORTS API running on port ${PORT}`
     );
