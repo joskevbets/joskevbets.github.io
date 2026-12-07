@@ -3,11 +3,13 @@
 
 const http = require('http');
 const https = require('https');
+
 const PORT = process.env.PORT || 10000;
 const API_KEY = process.env.API_SPORTS_KEY;
 
 const ALLOWED_ORIGIN = 'https://joskevbets.github.io';
 const CACHE_DURATION = 60 * 1000;
+const DETAILS_CACHE_DURATION = 5 * 60 * 1000;
 
 const cache = new Map();
 
@@ -58,14 +60,13 @@ const SPORTS = {
     }
 };
 
-function send(res, status, data, extraHeaders = {}) {
+function send(res, status, data) {
     res.writeHead(status, {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
         'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Accept',
-        ...extraHeaders
+        'Access-Control-Allow-Headers': 'Content-Type, Accept'
     });
 
     res.end(JSON.stringify(data));
@@ -73,7 +74,7 @@ function send(res, status, data, extraHeaders = {}) {
 
 function fetchApi(host, path) {
     return new Promise((resolve, reject) => {
-        const options = {
+        const request = https.request({
             hostname: host,
             path,
             method: 'GET',
@@ -81,16 +82,11 @@ function fetchApi(host, path) {
                 'x-apisports-key': API_KEY,
                 'Accept': 'application/json'
             }
-        };
-
-        const request = https.request(options, response => {
+        }, response => {
             let body = '';
 
             response.setEncoding('utf8');
-
-            response.on('data', chunk => {
-                body += chunk;
-            });
+            response.on('data', chunk => body += chunk);
 
             response.on('end', () => {
                 let parsed;
@@ -106,13 +102,13 @@ function fetchApi(host, path) {
                     response.statusCode >= 300) {
                     reject(new Error(
                         parsed.message ||
-                        `Sports provider returned ${response.statusCode}`
+                        `Provider returned ${response.statusCode}`
                     ));
                     return;
                 }
 
                 if (parsed.errors &&
-                    Object.keys(parsed.errors).length > 0) {
+                    Object.keys(parsed.errors).length) {
                     reject(new Error(JSON.stringify(parsed.errors)));
                     return;
                 }
@@ -127,6 +123,23 @@ function fetchApi(host, path) {
 
         request.on('error', reject);
         request.end();
+    });
+}
+
+function cachedResult(key, duration) {
+    const item = cache.get(key);
+
+    if (item && Date.now() - item.time < duration) {
+        return item.data;
+    }
+
+    return null;
+}
+
+function saveCache(key, data) {
+    cache.set(key, {
+        time: Date.now(),
+        data
     });
 }
 
@@ -145,6 +158,157 @@ function serveStatic(req, res) {
     }
 
     return false;
+}
+
+/* Existing fixtures endpoint */
+async function handleEvents(url, res, sport) {
+    const config = SPORTS[sport];
+
+    if (!config) {
+        send(res, 404, {
+            error: 'Unsupported sport',
+            availableSports: Object.keys(SPORTS)
+        });
+        return;
+    }
+
+    const date = url.searchParams.get('date') ||
+        new Date().toISOString().slice(0, 10);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        send(res, 400, { error: 'Date must be YYYY-MM-DD' });
+        return;
+    }
+
+    const key = `events:${sport}:${date}`;
+    const force = url.searchParams.get('refresh') === '1';
+
+    if (!force) {
+        const cached = cachedResult(key, CACHE_DURATION);
+
+        if (cached) {
+            send(res, 200, cached);
+            return;
+        }
+    }
+
+    const query = new URLSearchParams({ date });
+
+    try {
+        const providerData = await fetchApi(
+            config.host,
+            `${config.path}?${query}`
+        );
+
+        const events = Array.isArray(providerData.response)
+            ? providerData.response
+            : [];
+
+        const result = {
+            success: true,
+            sport,
+            date,
+            count: events.length,
+            events,
+            updatedAt: new Date().toISOString()
+        };
+
+        saveCache(key, result);
+        send(res, 200, result);
+
+    } catch (error) {
+        console.error(`Events error (${sport}):`, error.message);
+
+        send(res, 502, {
+            error: 'Unable to retrieve sports data',
+            details: error.message,
+            sport,
+            date
+        });
+    }
+}
+
+/* Football match details */
+async function handleFootballDetails(url, res) {
+    const home = url.searchParams.get('home');
+    const away = url.searchParams.get('away');
+    const league = url.searchParams.get('league');
+    const season = url.searchParams.get('season');
+
+    if (
+        !/^\d+$/.test(home || '') ||
+        !/^\d+$/.test(away || '') ||
+        !/^\d+$/.test(league || '') ||
+        !/^\d{4}$/.test(season || '')
+    ) {
+        send(res, 400, {
+            error: 'Valid home, away, league and season IDs are required.'
+        });
+        return;
+    }
+
+    const key = `details:${home}:${away}:${league}:${season}`;
+    const cached = cachedResult(key, DETAILS_CACHE_DURATION);
+
+    if (cached) {
+        send(res, 200, cached);
+        return;
+    }
+
+    const host = SPORTS.football.host;
+
+    const requests = {
+        headToHead: `/fixtures/headtohead?h2h=${home}-${away}&last=5`,
+        homeForm: `/fixtures?team=${home}&last=5&season=${season}`,
+        awayForm: `/fixtures?team=${away}&last=5&season=${season}`,
+        homeStatistics:
+            `/teams/statistics?league=${league}&season=${season}&team=${home}`,
+        awayStatistics:
+            `/teams/statistics?league=${league}&season=${season}&team=${away}`,
+        standings: `/standings?league=${league}&season=${season}`
+    };
+
+    const entries = Object.entries(requests);
+
+    const results = await Promise.allSettled(
+        entries.map(([, path]) => fetchApi(host, path))
+    );
+
+    const details = {};
+
+    entries.forEach(([name], index) => {
+        const result = results[index];
+
+        details[name] = result.status === 'fulfilled'
+            ? result.value.response || []
+            : [];
+
+        if (result.status === 'rejected') {
+            console.error(
+                `Details request ${name} failed:`,
+                result.reason.message
+            );
+        }
+    });
+
+    const result = {
+        success: true,
+        home,
+        away,
+        league,
+        season,
+        details,
+        availability: Object.fromEntries(
+            entries.map(([name], index) => [
+                name,
+                results[index].status === 'fulfilled'
+            ])
+        ),
+        updatedAt: new Date().toISOString()
+    };
+
+    saveCache(key, result);
+    send(res, 200, result);
 }
 
 async function handleRequest(req, res) {
@@ -183,88 +347,28 @@ async function handleRequest(req, res) {
         return;
     }
 
-    const match = url.pathname.match(
+    if (!API_KEY) {
+        send(res, 500, {
+            error: 'API_SPORTS_KEY is not configured on Render'
+        });
+        return;
+    }
+
+    const eventsMatch = url.pathname.match(
         /^\/api\/sports\/([a-z0-9-]+)\/events$/
     );
 
-    if (match) {
-        if (!API_KEY) {
-            send(res, 500, {
-                error: 'API_SPORTS_KEY is not configured on Render'
-            });
-            return;
-        }
+    if (eventsMatch) {
+        await handleEvents(
+            url,
+            res,
+            eventsMatch[1].toLowerCase()
+        );
+        return;
+    }
 
-        const sport = match[1].toLowerCase();
-        const config = SPORTS[sport];
-
-        if (!config) {
-            send(res, 404, {
-                error: 'Unsupported sport',
-                availableSports: Object.keys(SPORTS)
-            });
-            return;
-        }
-
-        const date = url.searchParams.get('date') ||
-            new Date().toISOString().slice(0, 10);
-
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-            send(res, 400, { error: 'Date must be YYYY-MM-DD' });
-            return;
-        }
-
-        const cacheKey = `${sport}:${date}`;
-        const force = url.searchParams.get('refresh') === '1';
-
-        const cached = cache.get(cacheKey);
-
-        if (!force && cached &&
-            Date.now() - cached.time < CACHE_DURATION) {
-            send(res, 200, cached.data);
-            return;
-        }
-
-        try {
-            const query = new URLSearchParams({ date });
-
-            const apiPath = `${config.path}?${query.toString()}`;
-
-            const providerData = await fetchApi(
-                config.host,
-                apiPath
-            );
-
-            const events = Array.isArray(providerData.response)
-                ? providerData.response
-                : [];
-
-            const result = {
-                success: true,
-                sport,
-                date,
-                count: events.length,
-                events,
-                updatedAt: new Date().toISOString()
-            };
-
-            cache.set(cacheKey, {
-                time: Date.now(),
-                data: result
-            });
-
-            send(res, 200, result);
-        } catch (error) {
-            console.error(`API error (${sport}):`, error.message);
-
-            send(res, 502, {
-                error: 'Unable to retrieve sports data',
-                details: error.message,
-                sport,
-                date
-            });
-        }
-
+    if (url.pathname === '/api/football/match-details') {
+        await handleFootballDetails(url, res);
         return;
     }
 
@@ -276,7 +380,12 @@ async function handleRequest(req, res) {
 const server = http.createServer((req, res) => {
     handleRequest(req, res).catch(error => {
         console.error('Server error:', error);
-        send(res, 500, { error: 'Internal server error' });
+
+        if (!res.headersSent) {
+            send(res, 500, {
+                error: 'Internal server error'
+            });
+        }
     });
 });
 
