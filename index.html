@@ -210,7 +210,59 @@ a{color:inherit;text-decoration:none}
 .score-value.status.live{color:#9be13b}
 
 .match+.match{border-top:1px solid rgba(255,255,255,.018)}
+/* MATCH ODDS */
+.match-odds {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 52px 52px 52px;
+    gap: 6px;
+    align-items: center;
+    margin-top: 7px;
+    padding-bottom: 5px;
+}
 
+.odds-bookmaker {
+    color: #84939d;
+    font-size: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.odds-selection {
+    min-height: 35px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 5px;
+    background: #263746;
+    color: #fff;
+}
+
+.odds-selection small {
+    color: #9baab3;
+    font-size: 8px;
+}
+
+.odds-selection strong {
+    color: #9be13b;
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.odds-unavailable {
+    grid-column: 1 / -1;
+    color: #778792;
+    font-size: 9px;
+    padding: 5px 0;
+}
+
+.odds-loading {
+    grid-column: 1 / -1;
+    color: #9baab3;
+    font-size: 9px;
+    padding: 5px 0;
+}
 /* MATCH DETAILS BUTTON */
 .match-details-button{
     display:block;margin:7px 0 2px auto;padding:5px 9px;
@@ -579,7 +631,16 @@ let requestController = null;
 let requestNumber = 0;
 let searchQuery = "";
 let detailsRequestNumber = 0;
+/* SPORTScore ODDS CACHE */
 
+const oddsCache = new Map();
+const oddsPending = new Set();
+
+const ODDS_CACHE_DURATION = 60000;
+const ODDS_MAX_CONCURRENT = 3;
+
+let oddsActiveRequests = 0;
+const oddsQueue = [];
 
 /* NAIROBI DATE */
 
@@ -982,7 +1043,181 @@ function sortEventsByPriority(events) {
         return timeA - timeB;
     });
 }
+/* SPORTScore 1X2 ODDS */
 
+function getSportScoreMatchId(item) {
+    if (item.id) return String(item.id);
+    if (item.match_id) return String(item.match_id);
+
+    if (item.url) {
+        const parts = item.url.split("/").filter(Boolean);
+        return parts.length ? parts[parts.length - 1] : "";
+    }
+
+    return "";
+}
+
+
+function getValidOddsRow(rows) {
+    if (!Array.isArray(rows)) return null;
+
+    const validRows = rows.filter(row => {
+        return (
+            Number.isFinite(Number(row.home)) &&
+            Number.isFinite(Number(row.draw)) &&
+            Number.isFinite(Number(row.away)) &&
+            Number(row.home) > 1 &&
+            Number(row.draw) > 1 &&
+            Number(row.away) > 1
+        );
+    });
+
+    if (!validRows.length) return null;
+
+    return (
+        validRows.find(row =>
+            String(row.company || "").toLowerCase().includes("bet365")
+        ) || validRows[0]
+    );
+}
+
+
+function renderMatchOdds(matchId, odds) {
+    const elements = document.querySelectorAll(".match-odds");
+
+    elements.forEach(element => {
+        if (element.dataset.matchId !== matchId) return;
+
+        if (!odds) {
+            element.innerHTML =
+                '<div class="odds-unavailable">Odds currently unavailable</div>';
+            return;
+        }
+
+        element.innerHTML = `
+            <div class="odds-bookmaker">
+                ${escapeHTML(odds.company || "Bookmaker")}
+            </div>
+
+            <div class="odds-selection">
+                <small>1</small>
+                <strong>${Number(odds.home).toFixed(2)}</strong>
+            </div>
+
+            <div class="odds-selection">
+                <small>X</small>
+                <strong>${Number(odds.draw).toFixed(2)}</strong>
+            </div>
+
+            <div class="odds-selection">
+                <small>2</small>
+                <strong>${Number(odds.away).toFixed(2)}</strong>
+            </div>
+        `;
+    });
+}
+
+
+async function fetchMatchOdds(matchId) {
+    if (!matchId || currentSport !== "football") return;
+
+    const cached = oddsCache.get(matchId);
+
+    if (cached && Date.now() - cached.time < ODDS_CACHE_DURATION) {
+        renderMatchOdds(matchId, cached.odds);
+        return;
+    }
+
+    if (oddsPending.has(matchId)) return;
+
+    oddsPending.add(matchId);
+
+    oddsQueue.push(async () => {
+        try {
+            const params = new URLSearchParams({
+                sport: "football",
+                id: matchId
+            });
+
+            const response = await fetch(
+                `${SPORTS_API_BASE}/api/sportscore/match?${params}`,
+                {
+                    headers: { "Accept": "application/json" },
+                    cache: "no-store"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Odds request failed");
+            }
+
+            const data = await response.json();
+
+            const match = data.match || data.data?.match || {};
+            const markets = match.odds?.markets || [];
+
+            const market = markets.find(item =>
+                item.key === "1x2"
+            );
+
+            const odds = getValidOddsRow(market?.rows || []);
+
+            oddsCache.set(matchId, {
+                odds,
+                time: Date.now()
+            });
+
+            renderMatchOdds(matchId, odds);
+
+        } catch (error) {
+            console.warn("Match odds error:", matchId, error);
+
+            oddsCache.set(matchId, {
+                odds: null,
+                time: Date.now()
+            });
+
+            renderMatchOdds(matchId, null);
+
+        } finally {
+            oddsPending.delete(matchId);
+        }
+    });
+
+    processOddsQueue();
+}
+
+
+function processOddsQueue() {
+    while (
+        oddsActiveRequests < ODDS_MAX_CONCURRENT &&
+        oddsQueue.length > 0
+    ) {
+        const task = oddsQueue.shift();
+
+        oddsActiveRequests++;
+
+        Promise.resolve()
+            .then(task)
+            .finally(() => {
+                oddsActiveRequests--;
+                processOddsQueue();
+            });
+    }
+}
+
+
+function loadVisibleMatchOdds() {
+    if (currentSport !== "football") return;
+
+    document.querySelectorAll(".match-odds").forEach(element => {
+        const matchId = element.dataset.matchId;
+
+        if (matchId) {
+            fetchMatchOdds(matchId);
+        }
+    });
+}
 
 /* RENDER FIXTURES */
 
@@ -1072,9 +1307,11 @@ function renderEvents() {
         else if (isFinished) statusText = "FT";
 
         const homeValue = isLive || isFinished ? (x.homeScore ?? "—") : "HOME";
-        const awayValue = isLive || isFinished ? (x.awayScore ?? "—") : "AWAY";
+const awayValue = isLive || isFinished ? (x.awayScore ?? "—") : "AWAY";
 
-        const groupStatus = isLive ? "Live" : isFinished ? "Results" : "Upcoming";
+const groupStatus = isLive ? "Live" : isFinished ? "Results" : "Upcoming";
+
+const matchId = getSportScoreMatchId(row.item);
 
         return `
             ${leagueBreak ? `
@@ -1108,7 +1345,13 @@ function renderEvents() {
                     <div class="score-value status ${isLive ? "live" : ""}">
                         ${escapeHTML(statusText)}
                     </div>
-                </div>
+               </div>
+
+                ${currentSport === "football" ? `
+                    <div class="match-odds" data-match-id="${escapeHTML(matchId)}">
+                        <div class="odds-loading">Loading odds...</div>
+                    </div>
+                ` : ""}
 
             </article>
         `;
@@ -1188,6 +1431,8 @@ function renderRecentMatches(events) {
             </div>
         `;
     }).join("");
+
+    loadVisibleMatchOdds();
 }
 
 function renderTeamStatistics(data) {
