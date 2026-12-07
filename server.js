@@ -1,4 +1,3 @@
-
 'use strict';
 
 const http = require('http');
@@ -209,78 +208,105 @@ async function handleEvents(url, res, sport) {
 }
 
 function hasData(value) {
-    if (Array.isArray(value)) {
-        return value.length > 0;
-    }
-
-    if (value && typeof value === 'object') {
-        return Object.keys(value).length > 0;
-    }
-
+    if (Array.isArray(value)) return value.length > 0;
+    if (value && typeof value === 'object') return Object.keys(value).length > 0;
     return Boolean(value);
 }
 
-async function fetchFootballDetailsForSeason(
-    name,
-    home,
-    away,
-    league,
-    season
-) {
-    const host = SPORTS.football.host;
+function isCompletedFixture(fixture) {
+    const status = String(fixture?.fixture?.status?.short || '').toUpperCase();
+    const completed = ['FT', 'AET', 'PEN'];
+    const home = fixture?.goals?.home;
+    const away = fixture?.goals?.away;
 
+    return completed.includes(status) &&
+        home !== null && home !== undefined &&
+        away !== null && away !== undefined;
+}
+
+function fixtureDateValue(fixture) {
+    const value = fixture?.fixture?.date;
+    const time = value ? new Date(value).getTime() : 0;
+    return Number.isFinite(time) ? time : 0;
+}
+
+function isUsableStatistics(data) {
+    const played = Number(data?.fixtures?.played?.total);
+    return Number.isFinite(played) && played > 0;
+}
+
+function isUsableStandings(data) {
+    const standings = data?.[0]?.league?.standings?.[0];
+    return Array.isArray(standings) && standings.length > 0;
+}
+
+async function fetchFootballDetailsForSeason(name, home, away, league, season) {
+    const host = SPORTS.football.host;
     let path;
 
     if (name === 'headToHead') {
-        path =
-            `/fixtures/headtohead?h2h=${home}-${away}`;
+        path = `/fixtures/headtohead?h2h=${home}-${away}`;
     } else if (name === 'homeForm') {
-        path =
-            `/fixtures?team=${home}&last=5&season=${season}`;
+        // Fetch the season's fixtures, then select the five latest completed games.
+        path = `/fixtures?team=${home}&season=${season}&timezone=Africa%2FNairobi`;
     } else if (name === 'awayForm') {
-        path =
-            `/fixtures?team=${away}&last=5&season=${season}`;
+        path = `/fixtures?team=${away}&season=${season}&timezone=Africa%2FNairobi`;
     } else if (name === 'homeStatistics') {
-        path =
-            `/teams/statistics?league=${league}&season=${season}&team=${home}`;
+        path = `/teams/statistics?league=${league}&season=${season}&team=${home}`;
     } else if (name === 'awayStatistics') {
-        path =
-            `/teams/statistics?league=${league}&season=${season}&team=${away}`;
+        path = `/teams/statistics?league=${league}&season=${season}&team=${away}`;
     } else if (name === 'standings') {
-        path =
-            `/standings?league=${league}&season=${season}`;
+        path = `/standings?league=${league}&season=${season}`;
+    } else {
+        throw new Error(`Unsupported match detail type: ${name}`);
     }
 
-    return fetchApi(host, path);
+    const result = await fetchApi(host, path);
+    const response = Array.isArray(result.response)
+        ? result.response
+        : (result.response && typeof result.response === 'object'
+            ? [result.response]
+            : []);
+
+    if (name === 'headToHead') {
+        return response
+            .filter(isCompletedFixture)
+            .sort((a, b) => fixtureDateValue(b) - fixtureDateValue(a));
+    }
+
+    if (name === 'homeForm' || name === 'awayForm') {
+        return response
+            .filter(isCompletedFixture)
+            .sort((a, b) => fixtureDateValue(b) - fixtureDateValue(a))
+            .slice(0, 5);
+    }
+
+    if (name === 'homeStatistics' || name === 'awayStatistics') {
+        return isUsableStatistics(response[0]) ? response : [];
+    }
+
+    if (name === 'standings') {
+        return isUsableStandings(response) ? response : [];
+    }
+
+    return response;
 }
 
-async function fetchWithSeasonFallback(
-    name,
-    home,
-    away,
-    league,
-    requestedSeason
-) {
+async function fetchWithSeasonFallback(name, home, away, league, requestedSeason) {
     const seasons = [
         Number(requestedSeason),
         ...FREE_PLAN_SEASONS
-    ].filter((season, index, array) => {
-        return array.indexOf(season) === index;
-    });
+    ].filter((season, index, array) =>
+        Number.isInteger(season) && array.indexOf(season) === index
+    );
 
     const attempts = [];
 
     for (const season of seasons) {
         try {
-            const result = await fetchFootballDetailsForSeason(
-                name,
-                home,
-                away,
-                league,
-                season
+            const data = await fetchFootballDetailsForSeason(
+                name, home, away, league, season
             );
-
-            const data = result.response;
 
             if (hasData(data)) {
                 return {
@@ -292,21 +318,10 @@ async function fetchWithSeasonFallback(
                 };
             }
 
-            attempts.push({
-                season,
-                message: 'No data returned'
-            });
-
+            attempts.push({ season, message: 'No eligible data returned' });
         } catch (error) {
-            attempts.push({
-                season,
-                message: error.message
-            });
-
-            console.error(
-                `MATCH DETAILS ERROR (${name}, ${season}):`,
-                error.message
-            );
+            attempts.push({ season, message: error.message });
+            console.error(`MATCH DETAILS ERROR (${name}, ${season}):`, error.message);
         }
     }
 
@@ -315,9 +330,7 @@ async function fetchWithSeasonFallback(
         data: [],
         season: null,
         historical: false,
-        message: attempts
-            .map(item => `${item.season}: ${item.message}`)
-            .join(' | ')
+        message: attempts.map(item => `${item.season}: ${item.message}`).join(' | ')
     };
 }
 
@@ -336,66 +349,40 @@ async function handleFootballDetails(url, res) {
         send(res, 400, {
             error: 'Valid home, away, league and season IDs are required.'
         });
-
         return;
     }
 
     const key = `details:${home}:${away}:${league}:${season}`;
-
-    const cached = cachedResult(
-        key,
-        DETAILS_CACHE_DURATION
-    );
+    const cached = cachedResult(key, DETAILS_CACHE_DURATION);
 
     if (cached) {
         send(res, 200, cached);
         return;
     }
 
-    console.log('MATCH DETAILS REQUEST:', JSON.stringify({
-        home,
-        away,
-        league,
-        season
-    }));
+    console.log('MATCH DETAILS REQUEST:', JSON.stringify({ home, away, league, season }));
 
     const details = {};
     const availability = {};
     const diagnostics = {};
     const actualSeasons = {};
 
-    // Head-to-head does not use the restricted Last parameter.
     try {
         const h2h = await fetchFootballDetailsForSeason(
-            'headToHead',
-            home,
-            away,
-            league,
-            season
+            'headToHead', home, away, league, season
         );
-
-        details.headToHead = h2h.response || [];
-
-        availability.headToHead = true;
-
+        details.headToHead = h2h;
+        availability.headToHead = h2h.length > 0;
         diagnostics.headToHead = {
             success: true,
-            records: details.headToHead.length
+            records: h2h.length,
+            message: h2h.length ? null : 'No completed head-to-head results available'
         };
-
     } catch (error) {
         details.headToHead = [];
         availability.headToHead = false;
-
-        diagnostics.headToHead = {
-            success: false,
-            message: error.message
-        };
-
-        console.error(
-            'MATCH DETAILS ERROR (headToHead):',
-            error.message
-        );
+        diagnostics.headToHead = { success: false, message: error.message };
+        console.error('MATCH DETAILS ERROR (headToHead):', error.message);
     }
 
     const names = [
@@ -406,37 +393,24 @@ async function handleFootballDetails(url, res) {
         'standings'
     ];
 
-    const results = await Promise.all(
-        names.map(name =>
-            fetchWithSeasonFallback(
-                name,
-                home,
-                away,
-                league,
-                season
-            )
-        )
-    );
+    const results = await Promise.all(names.map(name =>
+        fetchWithSeasonFallback(name, home, away, league, season)
+    ));
 
     names.forEach((name, index) => {
         const result = results[index];
 
         details[name] = result.data;
         availability[name] = result.success;
-
         diagnostics[name] = {
             success: result.success,
             message: result.message,
-            records: Array.isArray(result.data)
-                ? result.data.length
-                : hasData(result.data) ? 1 : 0,
+            records: Array.isArray(result.data) ? result.data.length : 0,
             seasonUsed: result.season,
             historical: result.historical
         };
 
-        if (result.season) {
-            actualSeasons[name] = result.season;
-        }
+        if (result.season !== null) actualSeasons[name] = result.season;
     });
 
     const result = {
@@ -452,12 +426,7 @@ async function handleFootballDetails(url, res) {
         updatedAt: new Date().toISOString()
     };
 
-    const hasAnyData = Object.values(details).some(hasData);
-
-    if (hasAnyData) {
-        saveCache(key, result);
-    }
-
+    if (Object.values(details).some(hasData)) saveCache(key, result);
     send(res, 200, result);
 }
 
