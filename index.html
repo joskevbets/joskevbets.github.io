@@ -209,60 +209,35 @@ a{color:inherit;text-decoration:none}
 .score-value.status{background:#1b2a36;color:#b9c2c8;font-size:9px;font-weight:600}
 .score-value.status.live{color:#9be13b}
 
+/* SPORTScore 1X2 ODDS */
+.match-odds{
+    margin:6px 0 2px;display:grid;
+    grid-template-columns:42px repeat(3,minmax(0,1fr));
+    gap:6px;align-items:center;
+}
+.odds-market-label{
+    color:#9eaab2;font-size:9px;font-weight:700;text-align:left;
+}
+.odds-price{
+    min-width:0;min-height:34px;padding:3px 2px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border-radius:7px;background:#1b2c39;color:#ffd400;
+    font-size:12px;font-weight:700;line-height:1.1;
+}
+.odds-price small{
+    max-width:100%;margin-top:3px;overflow:hidden;
+    color:#aeb9c0;font-size:7px;font-weight:400;
+    text-overflow:ellipsis;white-space:nowrap;
+}
+.odds-price.loading{color:#aeb9c0;font-size:9px;font-weight:500}
+.odds-price.unavailable{color:#aeb9c0;font-size:9px;font-weight:500}
+.odds-load-button{
+    width:100%;min-height:34px;border-radius:7px;
+    background:#1b2c39;color:#9be13b;font-size:9px;font-weight:600;
+}
+
 .match+.match{border-top:1px solid rgba(255,255,255,.018)}
-/* MATCH ODDS */
-.match-odds {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 52px 52px 52px;
-    gap: 6px;
-    align-items: center;
-    margin-top: 7px;
-    padding-bottom: 5px;
-}
 
-.odds-bookmaker {
-    color: #84939d;
-    font-size: 9px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.odds-selection {
-    min-height: 35px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    border-radius: 5px;
-    background: #263746;
-    color: #fff;
-}
-
-.odds-selection small {
-    color: #9baab3;
-    font-size: 8px;
-}
-
-.odds-selection strong {
-    color: #9be13b;
-    font-size: 11px;
-    margin-top: 2px;
-}
-
-.odds-unavailable {
-    grid-column: 1 / -1;
-    color: #778792;
-    font-size: 9px;
-    padding: 5px 0;
-}
-
-.odds-loading {
-    grid-column: 1 / -1;
-    color: #9baab3;
-    font-size: 9px;
-    padding: 5px 0;
-}
 /* MATCH DETAILS BUTTON */
 .match-details-button{
     display:block;margin:7px 0 2px auto;padding:5px 9px;
@@ -629,18 +604,12 @@ let allEvents = [];
 let refreshTimer = null;
 let requestController = null;
 let requestNumber = 0;
+const matchOddsCache = new Map();
+const MATCH_ODDS_CACHE_MS = 10 * 60 * 1000;
+const AUTO_ODDS_MATCH_LIMIT = 20;
 let searchQuery = "";
 let detailsRequestNumber = 0;
-/* SPORTScore ODDS CACHE */
 
-const oddsCache = new Map();
-const oddsPending = new Set();
-
-const ODDS_CACHE_DURATION = 60000;
-const ODDS_MAX_CONCURRENT = 3;
-
-let oddsActiveRequests = 0;
-const oddsQueue = [];
 
 /* NAIROBI DATE */
 
@@ -823,104 +792,15 @@ function searchMatches() {
 
 /* EXTRACT EVENTS */
 
-
 function extractEvents(data) {
     if (Array.isArray(data?.matches)) return data.matches;
-    if (Array.isArray(data?.fixtures)) return data.fixtures;
     if (Array.isArray(data?.events)) return data.events;
     if (Array.isArray(data?.response)) return data.response;
-    if (Array.isArray(data?.data?.fixtures)) return data.data.fixtures;
-    if (Array.isArray(data?.data?.matches)) return data.data.matches;
     if (Array.isArray(data?.data?.events)) return data.data.events;
     if (Array.isArray(data?.data?.response)) return data.data.response;
     if (Array.isArray(data?.data)) return data.data;
     if (Array.isArray(data?.results)) return data.results;
-
     return [];
-}
-
-
-function getPreviousDateString(date) {
-    const previous = new Date(date);
-    previous.setDate(previous.getDate() - 1);
-    return dateString(previous);
-}
-
-function getMatchNairobiDate(item) {
-    const value = item.time || item.date || item.start_time || "";
-    if (!value) return "";
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "";
-
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: TIME_ZONE,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-    }).formatToParts(date);
-
-    const values = {};
-    parts.forEach(part => values[part.type] = part.value);
-
-    return `${values.year}-${values.month}-${values.day}`;
-}
-
-async function fetchSportScoreFixtures(sport, date) {
-    const url = new URL(
-        `${SPORTS_API_BASE}/api/sportscore/fixtures`
-    );
-
-    url.searchParams.set("sport", sport);
-    url.searchParams.set("date", date);
-
-    const response = await fetch(url.toString(), {
-        method: "GET",
-        mode: "cors",
-        cache: "no-store",
-        headers: {
-            "Accept": "application/json"
-        }
-    });
-
-    const rawText = await response.text();
-
-    let data;
-
-    try {
-        data = rawText ? JSON.parse(rawText) : {};
-    } catch {
-        throw new Error(`Invalid server response (${response.status}).`);
-    }
-
-    if (!response.ok) {
-        throw new Error(
-            data.details || data.error || `Request failed (${response.status})`
-        );
-    }
-
-    return data;
-}
-
-function isUpcomingMatch(info) {
-    const status = String(info.status || "").toUpperCase();
-
-    const scheduledStatuses = [
-        "NS", "NOT STARTED", "SCHEDULED", "TBD", "TIMED",
-        "UPCOMING"
-    ];
-
-    const hasValidDate =
-        info.date instanceof Date &&
-        !Number.isNaN(info.date.getTime());
-
-    const futureDate =
-        hasValidDate && info.date.getTime() > Date.now();
-
-    return !info.live &&
-        !info.finished &&
-        !info.cancelled &&
-        (futureDate || scheduledStatuses.includes(status));
 }
 
 
@@ -952,147 +832,96 @@ async function refreshMatches(force) {
     container.innerHTML = '<div class="data-message">Loading fixtures…</div>';
 
     const url =
-    `${SPORTS_API_BASE}/api/sportscore/matches` +
-    `?sport=${encodeURIComponent(currentSport)}&limit=50`;
+        `${SPORTS_API_BASE}/api/sportscore/matches` +
+        `?sport=${encodeURIComponent(currentSport)}&limit=50`;
 
-   
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            mode: "cors",
+            cache: "no-store",
+            headers: {"Accept": "application/json"},
+            signal: requestController.signal
+        });
 
-try {
-    const selectedDate = dateString(currentDate);
-    const previousUTCDate = getPreviousDateString(currentDate);
+        const rawText = await response.text();
+        let data;
 
-    const [previousData, selectedData] = await Promise.all([
-        fetchSportScoreFixtures(currentSport, previousUTCDate),
-        fetchSportScoreFixtures(currentSport, selectedDate)
-    ]);
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+            throw new Error(`Invalid server response (${response.status}).`);
+        }
 
-    if (thisRequest !== requestNumber) return;
+        if (!response.ok) {
+            const detail = data.details || data.error || `Request failed (${response.status})`;
+            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+        }
 
-    const combined = [
-        ...extractEvents(previousData),
-        ...extractEvents(selectedData)
-    ];
+        if (thisRequest !== requestNumber) return;
 
-    const unique = new Map();
+        allEvents = extractEvents(data);
+        renderEvents();
 
-    combined.forEach(item => {
-        const infoDate = getMatchNairobiDate(item);
+        if (note) {
+            const updated = data.updated ? new Date(data.updated) : new Date();
+            note.innerHTML =
+                `Showing ${currentSport.toUpperCase()} · ${allEvents.length} matches · Updated ` +
+                `${updated.toLocaleTimeString("en-GB", {timeZone: TIME_ZONE})} · ` +
+                '<a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>';
+        }
 
-        if (infoDate !== selectedDate) return;
+    } catch (error) {
+        if (error.name === "AbortError") return;
+        if (thisRequest !== requestNumber) return;
 
-        const key = item.url ||
-            [
-                item.home,
-                item.away,
-                item.time || item.date
-            ].join("|");
-
-        unique.set(key, item);
-    });
-
-    allEvents = Array.from(unique.values());
-
-    renderEvents();
-
-    if (note) {
-        note.innerHTML =
-            `Showing ${currentSport.toUpperCase()} · ` +
-            `${allEvents.length} matches · ${selectedDate} · ` +
-            '<a href="https://sportscore.com/" rel="dofollow" ' +
-            'title="Sports data by SportScore" target="_blank" ' +
-            'style="color:#9be13b;text-decoration:underline">' +
-            'Powered by SportScore</a>';
+        console.error("SportScore API error:", error);
+        container.innerHTML = `
+            <div class="data-message">
+                ${escapeHTML(error.message)}
+                <br><br>
+                SportScore could not load the matches. Please refresh and try again.
+            </div>`;
+        if (note) note.innerHTML = 'Sports data by <a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.';
     }
-
-} catch (error) {
-    if (error.name === "AbortError") return;
-    if (thisRequest !== requestNumber) return;
-
-    console.error("SportScore API error:", error);
-
-    container.innerHTML = `
-        <div class="data-message">
-            ${escapeHTML(error.message)}
-            <br><br>
-            SportScore could not load the fixtures.
-            Please refresh and try again.
-        </div>`;
-
-    if (note) {
-        note.innerHTML =
-            'Sports data by <a href="https://sportscore.com/" ' +
-            'rel="dofollow" target="_blank" ' +
-            'style="color:#9be13b;text-decoration:underline">' +
-            'Powered by SportScore</a>.';
-    }
-}
 }
 
 
 /* CONVERT API EVENT INTO DISPLAY DATA */
 
 function getEventInfo(item) {
-    const homeName = typeof item.home === "string"
-        ? item.home
-        : (item.home?.name || item.home_team?.name || "Home");
-
-    const awayName = typeof item.away === "string"
-        ? item.away
-        : (item.away?.name || item.away_team?.name || "Away");
-
-    const statusRaw = String(
-        item.status || item.status_text || item.status_code || "upcoming"
-    ).toLowerCase();
-
-    const dateValue =
-        item.start_at || item.time || item.date || item.start_time || "";
-
+    const homeName = typeof item.home === "string" ? item.home : (item.home?.name || "Home");
+    const awayName = typeof item.away === "string" ? item.away : (item.away?.name || "Away");
+    const statusRaw = String(item.status || item.status_text || "scheduled").toLowerCase();
+    const dateValue = item.time || item.date || item.start_time || "";
     const date = dateValue ? new Date(dateValue) : null;
 
-    const live =
-        /live|in.?play|in.?progress|1st half|2nd half|playing/.test(statusRaw);
-
-    const finished =
-        /finished|ended|complete|final|^ft$|aet|pen/.test(statusRaw);
-
-    const cancelled =
-        /cancel|postpon|abandon|suspend/.test(statusRaw);
+    const live = /live|in.?play|in.?progress|1st half|2nd half|playing/.test(statusRaw);
+    const finished = /finished|ended|complete|final/.test(statusRaw);
+    const cancelled = /cancel|postpon|abandon|suspend/.test(statusRaw);
 
     let status = live
         ? (item.live_minute ? `${item.live_minute}'` : "LIVE")
-        : finished ? "FT"
-        : cancelled ? statusRaw.toUpperCase()
-        : "NS";
+        : finished ? "FT" : cancelled ? statusRaw.toUpperCase() : "NS";
 
     const country = item.country || "";
-    const leagueName =
-        item.competition?.name ||
-        item.competition_name ||
-        item.competition ||
-        item.league ||
-        currentSport.toUpperCase();
-
+    const leagueName = item.competition || item.league || currentSport.toUpperCase();
     const league = [country, leagueName].filter(Boolean).join(" • ");
 
     let time = "Schedule TBA";
-
     if (date && !Number.isNaN(date.getTime())) {
         time = date.toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "2-digit",
-            timeZone: TIME_ZONE
+            day: "2-digit", month: "2-digit", timeZone: TIME_ZONE
         }) + ", " + date.toLocaleTimeString("en-GB", {
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: TIME_ZONE
+            hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE
         });
     }
 
     return {
         homeName,
         awayName,
-        homeScore: item.home_score ?? item.score?.home ?? null,
-        awayScore: item.away_score ?? item.score?.away ?? null,
+        homeScore: item.home_score ?? null,
+        awayScore: item.away_score ?? null,
         status,
         live,
         finished,
@@ -1102,16 +931,15 @@ function getEventInfo(item) {
         leagueName,
         time,
         date,
-        fixtureId: item.id || null,
+        fixtureId: null,
         homeId: null,
         awayId: null,
         leagueId: null,
         season: null,
-        homeLogo: item.home_logo || item.home_team?.logo || "",
-        awayLogo: item.away_logo || item.away_team?.logo || "",
+        homeLogo: item.home_logo || "",
+        awayLogo: item.away_logo || "",
         matchUrl: item.url || "",
-        matchSlug: item.id ||
-            (item.url ? item.url.split("/").filter(Boolean).pop() : "")
+        matchSlug: item.url ? item.url.split("/").filter(Boolean).pop() : ""
     };
 }
 
@@ -1184,181 +1012,7 @@ function sortEventsByPriority(events) {
         return timeA - timeB;
     });
 }
-/* SPORTScore 1X2 ODDS */
 
-function getSportScoreMatchId(item) {
-    if (item.id) return String(item.id);
-    if (item.match_id) return String(item.match_id);
-
-    if (item.url) {
-        const parts = item.url.split("/").filter(Boolean);
-        return parts.length ? parts[parts.length - 1] : "";
-    }
-
-    return "";
-}
-
-
-function getValidOddsRow(rows) {
-    if (!Array.isArray(rows)) return null;
-
-    const validRows = rows.filter(row => {
-        return (
-            Number.isFinite(Number(row.home)) &&
-            Number.isFinite(Number(row.draw)) &&
-            Number.isFinite(Number(row.away)) &&
-            Number(row.home) > 1 &&
-            Number(row.draw) > 1 &&
-            Number(row.away) > 1
-        );
-    });
-
-    if (!validRows.length) return null;
-
-    return (
-        validRows.find(row =>
-            String(row.company || "").toLowerCase().includes("bet365")
-        ) || validRows[0]
-    );
-}
-
-
-function renderMatchOdds(matchId, odds) {
-    const elements = document.querySelectorAll(".match-odds");
-
-    elements.forEach(element => {
-        if (element.dataset.matchId !== matchId) return;
-
-        if (!odds) {
-            element.innerHTML =
-                '<div class="odds-unavailable">Odds currently unavailable</div>';
-            return;
-        }
-
-        element.innerHTML = `
-            <div class="odds-bookmaker">
-                ${escapeHTML(odds.company || "Bookmaker")}
-            </div>
-
-            <div class="odds-selection">
-                <small>1</small>
-                <strong>${Number(odds.home).toFixed(2)}</strong>
-            </div>
-
-            <div class="odds-selection">
-                <small>X</small>
-                <strong>${Number(odds.draw).toFixed(2)}</strong>
-            </div>
-
-            <div class="odds-selection">
-                <small>2</small>
-                <strong>${Number(odds.away).toFixed(2)}</strong>
-            </div>
-        `;
-    });
-}
-
-
-async function fetchMatchOdds(matchId) {
-    if (!matchId || currentSport !== "football") return;
-
-    const cached = oddsCache.get(matchId);
-
-    if (cached && Date.now() - cached.time < ODDS_CACHE_DURATION) {
-        renderMatchOdds(matchId, cached.odds);
-        return;
-    }
-
-    if (oddsPending.has(matchId)) return;
-
-    oddsPending.add(matchId);
-
-    oddsQueue.push(async () => {
-        try {
-            const params = new URLSearchParams({
-                sport: "football",
-                id: matchId
-            });
-
-            const response = await fetch(
-                `${SPORTS_API_BASE}/api/sportscore/match?${params}`,
-                {
-                    headers: { "Accept": "application/json" },
-                    cache: "no-store"
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Odds request failed");
-            }
-
-            const data = await response.json();
-
-            const match = data.match || data.data?.match || {};
-            const markets = match.odds?.markets || [];
-
-            const market = markets.find(item =>
-                item.key === "1x2"
-            );
-
-            const odds = getValidOddsRow(market?.rows || []);
-
-            oddsCache.set(matchId, {
-                odds,
-                time: Date.now()
-            });
-
-            renderMatchOdds(matchId, odds);
-
-        } catch (error) {
-            console.warn("Match odds error:", matchId, error);
-
-            oddsCache.set(matchId, {
-                odds: null,
-                time: Date.now()
-            });
-
-            renderMatchOdds(matchId, null);
-
-        } finally {
-            oddsPending.delete(matchId);
-        }
-    });
-
-    processOddsQueue();
-}
-
-
-function processOddsQueue() {
-    while (
-        oddsActiveRequests < ODDS_MAX_CONCURRENT &&
-        oddsQueue.length > 0
-    ) {
-        const task = oddsQueue.shift();
-
-        oddsActiveRequests++;
-
-        Promise.resolve()
-            .then(task)
-            .finally(() => {
-                oddsActiveRequests--;
-                processOddsQueue();
-            });
-    }
-}
-
-
-function loadVisibleMatchOdds() {
-    if (currentSport !== "football") return;
-
-    document.querySelectorAll(".match-odds").forEach(element => {
-        const matchId = element.dataset.matchId;
-
-        if (matchId) {
-            fetchMatchOdds(matchId);
-        }
-    });
-}
 
 /* RENDER FIXTURES */
 
@@ -1373,47 +1027,29 @@ function renderEvents() {
         index,
         info: getEventInfo(item)
     }));
-const upcomingStatuses = [
-    "NS", "NOT STARTED", "SCHEDULED", "TBD",
-    "TIMED", "UPCOMING", "NOTSTARTED", "NOT_STARTED"
-];
 
-function isUpcomingMatch(info) {
-    const status = String(info.status || "").toUpperCase();
+    const upcomingStatuses = ["NS","NOT STARTED","SCHEDULED","TBD","TIMED"];
 
-    const hasValidDate =
-        info.date instanceof Date &&
-        !Number.isNaN(info.date.getTime());
+    let filtered = events.filter(row => {
+        const x = row.info;
+        const status = String(x.status || "").toUpperCase();
 
-    const futureDate = hasValidDate && info.date.getTime() > now;
+        const hasValidDate =
+            x.date instanceof Date && !Number.isNaN(x.date.getTime());
 
-    return !info.live &&
-        !info.finished &&
-        !info.cancelled &&
-        (futureDate || upcomingStatuses.includes(status));
-}
+        const hasNotStarted = hasValidDate && x.date.getTime() > now;
+        const isScheduled = upcomingStatuses.includes(status);
 
-let filtered = events.filter(row => {
-    const x = row.info;
+        if (currentCategory === "all") return !x.cancelled;
+        if (currentCategory === "upcoming") {
+            return !x.live && !x.finished && !x.cancelled &&
+                (hasNotStarted || isScheduled);
+        }
+        if (currentCategory === "live") return x.live;
+        if (currentCategory === "finished") return x.finished;
 
- if (currentCategory === "all") {
-    return !x.cancelled && (x.live || isUpcomingMatch(x));
-}
-
-  if (currentCategory === "upcoming") {
-    return isUpcomingMatch(x);
-}
-
-if (currentCategory === "live") {
-    return x.live && !x.finished && !x.cancelled;
-}
-
-if (currentCategory === "finished") {
-    return x.finished && !x.cancelled;
-}
-
-    return false;
-});
+        return false;
+    });
 
     if (searchQuery) {
         filtered = filtered.filter(row => {
@@ -1466,11 +1102,9 @@ if (currentCategory === "finished") {
         else if (isFinished) statusText = "FT";
 
         const homeValue = isLive || isFinished ? (x.homeScore ?? "—") : "HOME";
-const awayValue = isLive || isFinished ? (x.awayScore ?? "—") : "AWAY";
+        const awayValue = isLive || isFinished ? (x.awayScore ?? "—") : "AWAY";
 
-const groupStatus = isLive ? "Live" : isFinished ? "Results" : "Upcoming";
-
-const matchId = getSportScoreMatchId(row.item);
+        const groupStatus = isLive ? "Live" : isFinished ? "Results" : "Upcoming";
 
         return `
             ${leagueBreak ? `
@@ -1504,17 +1138,168 @@ const matchId = getSportScoreMatchId(row.item);
                     <div class="score-value status ${isLive ? "live" : ""}">
                         ${escapeHTML(statusText)}
                     </div>
-               </div>
+                </div>
 
-                ${currentSport === "football" ? `
-                    <div class="match-odds" data-match-id="${escapeHTML(matchId)}">
-                        <div class="odds-loading">Loading odds...</div>
+                ${currentSport === "football" && !isFinished && !x.cancelled ? `
+                    <div class="match-odds" data-odds-match="${escapeHTML(x.matchSlug || row.item.id || "")}">
+                        <div class="odds-market-label">1X2</div>
+                        <div class="odds-price loading" data-odds-outcome="home">Loading odds…</div>
+                        <div class="odds-price loading" data-odds-outcome="draw">Loading odds…</div>
+                        <div class="odds-price loading" data-odds-outcome="away">Loading odds…</div>
                     </div>
                 ` : ""}
 
             </article>
         `;
     }).join("");
+
+    if (currentSport === "football") {
+        loadOddsForMatches(filtered.filter(row => !row.info.finished && !row.info.cancelled));
+    }
+}
+
+
+/* SPORTScore MATCH ODDS */
+
+function getMatchIdForOdds(item, info) {
+    return info.matchSlug || item.id || "";
+}
+
+async function fetchSportScoreMatch(matchId) {
+    const cached = matchOddsCache.get(matchId);
+    if (cached && cached.data && cached.expiresAt > Date.now()) {
+        return cached.data;
+    }
+    if (cached && cached.promise) return cached.promise;
+
+    const url = new URL(`${SPORTS_API_BASE}/api/sportscore/match`);
+    url.searchParams.set("sport", "football");
+    url.searchParams.set("id", matchId);
+
+    const promise = fetch(url.toString(), {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+    }).then(async response => {
+        const rawText = await response.text();
+        let data;
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+            throw new Error(`Invalid match odds response (${response.status}).`);
+        }
+        if (!response.ok) {
+            throw new Error(data.details || data.error || `Odds request failed (${response.status}).`);
+        }
+        matchOddsCache.set(matchId, {
+            data,
+            expiresAt: Date.now() + MATCH_ODDS_CACHE_MS
+        });
+        return data;
+    }).catch(error => {
+        matchOddsCache.delete(matchId);
+        throw error;
+    });
+
+    matchOddsCache.set(matchId, { promise });
+    return promise;
+}
+
+function getBest1X2Prices(matchData) {
+    const markets = matchData?.match?.odds?.markets;
+    if (!Array.isArray(markets)) return null;
+
+    const market = markets.find(item =>
+        String(item.key || "").toLowerCase() === "1x2" ||
+        String(item.type || "").toLowerCase() === "3way"
+    );
+    if (!market || !Array.isArray(market.rows) || !market.rows.length) return null;
+
+    const best = { home: null, draw: null, away: null };
+    for (const row of market.rows) {
+        for (const outcome of ["home", "draw", "away"]) {
+            const price = Number(row[outcome]);
+            if (Number.isFinite(price) && price > 1 && (!best[outcome] || price > best[outcome].price)) {
+                best[outcome] = { price, company: row.company || "Bookmaker" };
+            }
+        }
+    }
+    return best.home || best.draw || best.away ? best : null;
+}
+
+function paintOddsForMatch(matchId, prices, unavailable = false) {
+    document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`).forEach(row => {
+        ["home", "draw", "away"].forEach(outcome => {
+            const cell = row.querySelector(`[data-odds-outcome="${outcome}"]`);
+            if (!cell) return;
+            const value = prices && prices[outcome];
+            if (value) {
+                cell.className = "odds-price";
+                cell.innerHTML = `${escapeHTML(value.price.toFixed(2))}<small>${escapeHTML(value.company)}</small>`;
+                cell.title = `${outcome.toUpperCase()} · ${value.company}`;
+            } else {
+                cell.className = "odds-price unavailable";
+                cell.textContent = unavailable ? "Odds unavailable" : "—";
+                cell.removeAttribute("title");
+            }
+        });
+    });
+}
+
+async function loadOneMatchOdds(item, info) {
+    const matchId = getMatchIdForOdds(item, info);
+    if (!matchId) return;
+    try {
+        const data = await fetchSportScoreMatch(matchId);
+        paintOddsForMatch(matchId, getBest1X2Prices(data), true);
+    } catch (error) {
+        console.warn("Match odds unavailable:", matchId, error.message);
+        paintOddsForMatch(matchId, null, true);
+    }
+}
+
+async function loadOddsForMatches(rows) {
+    if (currentSport !== "football" || !rows.length) return;
+
+    const validRows = rows.filter(row => getMatchIdForOdds(row.item, row.info));
+    const autoRows = validRows.slice(0, AUTO_ODDS_MATCH_LIMIT);
+    const pending = [...autoRows];
+    const workers = Array.from({ length: 3 }, async () => {
+        while (pending.length) {
+            const row = pending.shift();
+            if (!row) return;
+            await loadOneMatchOdds(row.item, row.info);
+        }
+    });
+    await Promise.all(workers);
+
+    validRows.slice(AUTO_ODDS_MATCH_LIMIT).forEach(row => {
+        const matchId = getMatchIdForOdds(row.item, row.info);
+        const target = document.querySelector(`[data-odds-match="${CSS.escape(matchId)}"]`);
+        if (!target || target.dataset.manualOddsReady) return;
+        target.dataset.manualOddsReady = "true";
+        ["home", "draw", "away"].forEach(outcome => {
+            const cell = target.querySelector(`[data-odds-outcome="${outcome}"]`);
+            if (cell) {
+                cell.className = "odds-price";
+                cell.innerHTML = `<button class="odds-load-button" type="button" onclick="loadOddsById('${escapeHTML(matchId)}')">Load odds</button>`;
+            }
+        });
+    });
+}
+
+async function loadOddsById(matchId) {
+    document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"] [data-odds-outcome]`).forEach(cell => {
+        cell.className = "odds-price loading";
+        cell.textContent = "Loading…";
+    });
+    try {
+        const data = await fetchSportScoreMatch(matchId);
+        paintOddsForMatch(matchId, getBest1X2Prices(data), true);
+    } catch (error) {
+        paintOddsForMatch(matchId, null, true);
+    }
 }
 
 
@@ -1590,8 +1375,6 @@ function renderRecentMatches(events) {
             </div>
         `;
     }).join("");
-
-    loadVisibleMatchOdds();
 }
 
 function renderTeamStatistics(data) {
