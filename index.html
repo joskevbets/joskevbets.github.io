@@ -863,10 +863,8 @@ async function refreshMatches(force) {
     container.innerHTML = '<div class="data-message">Loading fixtures…</div>';
 
     const url =
-    `${SPORTS_API_BASE}/api/sportscore/fixtures` +
-    `?sport=${encodeURIComponent(currentSport)}` +
-    `&date=${encodeURIComponent(dateString(currentDate))}` +
-    `&limit=50`;
+    `${SPORTS_API_BASE}/api/sportscore/matches` +
+    `?sport=${encodeURIComponent(currentSport)}&limit=50`;
 
     try {
         const response = await fetch(url, {
@@ -1287,9 +1285,9 @@ function isUpcomingMatch(info) {
 let filtered = events.filter(row => {
     const x = row.info;
 
-    if (currentCategory === "all") {
-        return x.live || isUpcomingMatch(x);
-    }
+   if (currentCategory === "all") {
+    return !x.cancelled && (x.live || isUpcomingMatch(x));
+}
 
     if (currentCategory === "upcoming") {
         return isUpcomingMatch(x);
