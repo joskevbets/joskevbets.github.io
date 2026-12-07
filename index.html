@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <meta name="theme-color" content="#111c28">
 <title>JOSKEV SPORTS — Live Scores</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -780,15 +781,58 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol
 
 const SPORTS_API_BASE = "https://joskevbets-github-io.onrender.com";
 
+const TIME_ZONE = "Africa/Nairobi";
+
 let supabaseClient = null;
 
 let currentSport = "football";
 let currentCategory = "all";
-let currentDate = new Date();
+let currentDate = getNairobiDate();
 
 let allEvents = [];
 let refreshTimer = null;
 let requestController = null;
+let requestNumber = 0;
+let searchQuery = "";
+
+
+/* =========================================================
+   NAIROBI DATE
+========================================================= */
+
+function getNairobiDate() {
+
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: TIME_ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const values = {};
+
+    parts.forEach(part => {
+        values[part.type] = part.value;
+    });
+
+    return new Date(
+        Number(values.year),
+        Number(values.month) - 1,
+        Number(values.day)
+    );
+
+}
+
+
+function dateString(date) {
+
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+
+}
 
 
 /* =========================================================
@@ -818,6 +862,7 @@ async function initializeApp() {
                     updateHeaderAuthState(session);
                 }
             );
+
         }
 
     } catch (error) {
@@ -882,15 +927,34 @@ function closeMenuOutside(event) {
    CATEGORY NAVIGATION
 ========================================================= */
 
-function setCategory(element, category) {
+function updateCategoryButtons() {
 
     document.querySelectorAll(".category-tab").forEach(tab => {
-        tab.classList.remove("active");
+
+        const label = tab.textContent.trim().toLowerCase();
+
+        tab.classList.toggle(
+            "active",
+            (currentCategory === "all" && label === "highlights") ||
+            (currentCategory === "upcoming" && label === "upcoming") ||
+            (currentCategory === "live" && label === "live") ||
+            (currentCategory === "finished" && label === "results")
+        );
+
     });
 
-    element.classList.add("active");
+}
+
+
+function setCategory(element, category) {
 
     currentCategory = category;
+
+    updateCategoryButtons();
+
+    document.querySelectorAll(".bottom-item").forEach(item => {
+        item.classList.remove("active");
+    });
 
     renderEvents();
 
@@ -901,19 +965,7 @@ function setCategoryByName(category, element) {
 
     currentCategory = category;
 
-    document.querySelectorAll(".category-tab").forEach(tab => {
-
-        const label = tab.textContent.trim().toLowerCase();
-
-        tab.classList.toggle(
-            "active",
-            (category === "all" && label === "highlights") ||
-            (category === "upcoming" && label === "upcoming") ||
-            (category === "live" && label === "live") ||
-            (category === "finished" && label === "results")
-        );
-
-    });
+    updateCategoryButtons();
 
     if (element) {
 
@@ -940,14 +992,7 @@ function setBottomTab(element) {
 
     currentCategory = "all";
 
-    document.querySelectorAll(".category-tab").forEach(tab => {
-
-        tab.classList.toggle(
-            "active",
-            tab.textContent.trim().toLowerCase() === "highlights"
-        );
-
-    });
+    updateCategoryButtons();
 
     renderEvents();
 
@@ -961,6 +1006,8 @@ function setBottomTab(element) {
 function changeSport(sport) {
 
     currentSport = sport;
+
+    searchQuery = "";
 
     document.querySelectorAll(".sports-navigation .sport").forEach(item => {
 
@@ -984,17 +1031,6 @@ function changeSport(sport) {
    DATE NAVIGATION
 ========================================================= */
 
-function dateString(date) {
-
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-
-    return `${y}-${m}-${d}`;
-
-}
-
-
 function changeDate(offset) {
 
     currentDate.setDate(currentDate.getDate() + offset);
@@ -1006,7 +1042,7 @@ function changeDate(offset) {
 
 function setToday() {
 
-    currentDate = new Date();
+    currentDate = getNairobiDate();
 
     refreshMatches(false);
 
@@ -1019,20 +1055,13 @@ function setToday() {
 
 function searchMatches() {
 
-    const q = prompt("Search teams, leagues or events:");
+    const q = prompt("Search teams, leagues or events:", searchQuery);
 
     if (q === null) return;
 
-    const query = q.trim().toLowerCase();
+    searchQuery = q.trim().toLowerCase();
 
-    document.querySelectorAll(".match").forEach(card => {
-
-        card.style.display =
-            !query || card.textContent.toLowerCase().includes(query)
-                ? ""
-                : "none";
-
-    });
+    renderEvents();
 
 }
 
@@ -1088,6 +1117,8 @@ async function refreshMatches(force) {
     }
 
     requestController = new AbortController();
+
+    const thisRequest = ++requestNumber;
 
     container.innerHTML =
         '<div class="data-message">Loading fixtures…</div>';
@@ -1158,6 +1189,8 @@ async function refreshMatches(force) {
 
         }
 
+        if (thisRequest !== requestNumber) return;
+
         allEvents = extractEvents(data);
 
         renderEvents();
@@ -1168,7 +1201,7 @@ async function refreshMatches(force) {
                 `Showing ${currentSport.toUpperCase()} · ${date} · ` +
                 `${allEvents.length} events · Updated ` +
                 new Date().toLocaleTimeString("en-GB", {
-                    timeZone: "Africa/Nairobi"
+                    timeZone: TIME_ZONE
                 });
 
         }
@@ -1176,6 +1209,8 @@ async function refreshMatches(force) {
     } catch (error) {
 
         if (error.name === "AbortError") return;
+
+        if (thisRequest !== requestNumber) return;
 
         console.error("Sports API error:", error);
 
@@ -1323,12 +1358,21 @@ function getEventInfo(item) {
     const liveStatuses = [
         "1H", "2H", "HT", "ET", "P",
         "LIVE", "INPLAY", "Q1", "Q2",
-        "Q3", "Q4", "BT", "INT"
+        "Q3", "Q4", "BT", "INT",
+        "3Q", "4Q", "OT", "SO",
+        "IN PROGRESS"
     ];
 
     const finishedStatuses = [
         "FT", "AET", "PEN", "ENDED",
-        "FINISHED", "FINAL"
+        "FINISHED", "FINAL", "FINAL/OT",
+        "FINAL/SO", "COMPLETED"
+    ];
+
+    const cancelledStatuses = [
+        "CANC", "CANCELLED", "PST",
+        "POSTPONED", "ABD", "ABANDONED",
+        "SUSP", "SUSPENDED", "AWD", "WO"
     ];
 
     const live =
@@ -1337,6 +1381,9 @@ function getEventInfo(item) {
 
     const finished =
         finishedStatuses.includes(short);
+
+    const cancelled =
+        cancelledStatuses.includes(short);
 
     let status;
 
@@ -1347,6 +1394,10 @@ function getEventInfo(item) {
     } else if (finished) {
 
         status = "FT";
+
+    } else if (cancelled) {
+
+        status = short;
 
     } else {
 
@@ -1360,9 +1411,19 @@ function getEventInfo(item) {
         item.tournament ||
         {};
 
+    const country =
+        leagueObj.country ||
+        leagueObj.area ||
+        "";
+
+    const leagueName =
+        leagueObj.name ||
+        leagueObj.stage ||
+        currentSport.toUpperCase();
+
     const league = [
-        leagueObj.country || leagueObj.area || "",
-        leagueObj.name || leagueObj.stage || currentSport.toUpperCase()
+        country,
+        leagueName
     ].filter(Boolean).join(" • ");
 
     let time = "Schedule TBA";
@@ -1373,13 +1434,13 @@ function getEventInfo(item) {
             date.toLocaleDateString("en-GB", {
                 day: "2-digit",
                 month: "2-digit",
-                timeZone: "Africa/Nairobi"
+                timeZone: TIME_ZONE
             }) +
             ", " +
             date.toLocaleTimeString("en-GB", {
                 hour: "2-digit",
                 minute: "2-digit",
-                timeZone: "Africa/Nairobi"
+                timeZone: TIME_ZONE
             });
 
     }
@@ -1392,7 +1453,10 @@ function getEventInfo(item) {
         status,
         live,
         finished,
+        cancelled,
         league,
+        country,
+        leagueName,
         time,
         date
     };
@@ -1401,87 +1465,134 @@ function getEventInfo(item) {
 
 
 /* =========================================================
-   MAJOR COMPETITION PRIORITY
+   COMPETITION PRIORITY
    Lower number = higher priority.
 ========================================================= */
 
-function getLeaguePriority(league) {
+function getLeaguePriority(info) {
 
-    const parts = String(league || "").split("•");
-    const name = (parts[parts.length - 1] || "")
+    const country = String(info.country || "")
         .trim()
         .toLowerCase();
 
-    // Major international competitions
-    const majorInternational = [
-        "fifa world cup",
-        "uefa european championship",
-        "africa cup of nations",
-        "copa america"
-    ];
+    const name = String(info.leagueName || "")
+        .trim()
+        .toLowerCase();
 
-    // Major European club competitions
-    const majorEuropean = [
-        "uefa champions league",
-        "uefa europa league",
-        "uefa conference league"
-    ];
+    const teams = (
+        String(info.homeName || "") + " " +
+        String(info.awayName || "")
+    ).toLowerCase();
 
-    // Major domestic leagues
-    const majorDomestic = [
-        "premier league",
-        "la liga",
-        "primera división",
-        "primera division",
-        "serie a",
-        "bundesliga",
-        "ligue 1"
-    ];
+    // Youth and reserve competitions go lower.
+    const youthPattern =
+        /\bu[\s-]?(16|17|18|19|20|21|23)\b|\byouth\b|\breserve\b|\bjunior\b|\bacademy\b|\b(ii|b team)\b/i;
 
-    // Other recognised major competitions
-    const otherMajor = [
-        "copa libertadores",
-        "afc champions league elite",
-        "afc champions league",
-        "fa cup",
-        "eredivisie",
-        "primeira liga",
-        "portuguese primeira liga"
-    ];
-
-    if (majorInternational.includes(name)) return 1;
-
-    if (majorEuropean.includes(name)) return 2;
-
-    if (majorDomestic.includes(name)) return 3;
-
-    if (otherMajor.includes(name)) return 4;
-
-    // Youth, reserve and development competitions go later.
     if (
-        /\bu\d{2}\b|\byouth\b|\breserve\b|\bjunior\b|\bjong\b/i.test(name)
+        youthPattern.test(name) ||
+        youthPattern.test(teams)
     ) {
         return 90;
     }
 
-    // All other competitions appear after the major leagues.
+    // International competitions.
+    if (
+        /fifa world cup/.test(name) ||
+        /world cup/.test(name) && /world|international/.test(country)
+    ) return 1;
+
+    if (
+        /european championship|euro 2028|euro 2024/.test(name)
+    ) return 2;
+
+    if (
+        /africa cup of nations|afcon/.test(name)
+    ) return 3;
+
+    if (/copa america/.test(name)) return 4;
+
+    // European club competitions.
+    if (/uefa champions league/.test(name)) return 5;
+    if (/uefa europa league/.test(name)) return 6;
+    if (/uefa conference league/.test(name)) return 7;
+
+    // Major domestic leagues.
+    if (
+        country === "england" &&
+        name === "premier league"
+    ) return 10;
+
+    if (
+        country === "spain" &&
+        name === "la liga"
+    ) return 11;
+
+    if (
+        country === "italy" &&
+        name === "serie a"
+    ) return 12;
+
+    if (
+        country === "germany" &&
+        name === "bundesliga"
+    ) return 13;
+
+    if (
+        country === "france" &&
+        name === "ligue 1"
+    ) return 14;
+
+    if (
+        country === "netherlands" &&
+        name === "eredivisie"
+    ) return 15;
+
+    if (
+        country === "portugal" &&
+        name === "primeira liga"
+    ) return 16;
+
+    // Other major competitions.
+    if (/copa libertadores/.test(name)) return 20;
+    if (/afc champions league elite/.test(name)) return 21;
+    if (/afc champions league/.test(name)) return 22;
+
+    if (
+        country === "england" &&
+        name === "fa cup"
+    ) return 23;
+
+    if (
+        country === "england" &&
+        (name === "efl cup" || name === "league cup")
+    ) return 24;
+
+    if (
+        country === "england" &&
+        name === "championship"
+    ) return 25;
+
+    if (
+        country === "italy" &&
+        name === "serie b"
+    ) return 26;
+
+    // Other competitions.
     return 50;
+
 }
 
 
 /* =========================================================
    SORT MATCHES
-   Major competitions first.
-   Then group by league.
-   Then sort by kickoff time.
 ========================================================= */
 
 function sortEventsByPriority(events) {
 
     return events.sort((a, b) => {
 
-        const priorityA = getLeaguePriority(a.info.league);
-        const priorityB = getLeaguePriority(b.info.league);
+        const priorityA = getLeaguePriority(a.info);
+        const priorityB = getLeaguePriority(b.info);
 
         if (priorityA !== priorityB) {
             return priorityA - priorityB;
@@ -1535,10 +1646,11 @@ function renderEvents() {
         "NS",
         "NOT STARTED",
         "SCHEDULED",
-        "TBD"
+        "TBD",
+        "TIMED"
     ];
 
-    const filtered = events.filter(row => {
+    let filtered = events.filter(row => {
 
         const x = row.info;
 
@@ -1564,7 +1676,8 @@ function renderEvents() {
                 hasNotStarted &&
                 isScheduled &&
                 !x.live &&
-                !x.finished
+                !x.finished &&
+                !x.cancelled
             );
 
         }
@@ -1581,26 +1694,55 @@ function renderEvents() {
 
     });
 
-    // IMPORTANT:
-    // Sort major competitions first, group each league together,
-    // and sort matches by kickoff time within each league.
+    // Search the actual event data, not only the visible HTML.
+    if (searchQuery) {
+
+        filtered = filtered.filter(row => {
+
+            const x = row.info;
+
+            const searchable = [
+                x.homeName,
+                x.awayName,
+                x.league,
+                x.status
+            ].join(" ").toLowerCase();
+
+            return searchable.includes(searchQuery);
+
+        });
+
+    }
+
+    // Major competitions first, then league groups,
+    // then kickoff time.
     sortEventsByPriority(filtered);
 
     if (!filtered.length) {
 
         let message = "No matches available.";
 
-        if (currentCategory === "live") {
+        if (searchQuery) {
+
+            message = "No matches found for your search.";
+
+        } else if (currentCategory === "live") {
+
             message = "There are currently no live matches available.";
+
         } else if (currentCategory === "finished") {
+
             message = "There are no finished matches available for this date.";
+
         } else {
+
             message = "No upcoming matches available for this date.";
+
         }
 
         container.innerHTML = `
             <div class="data-message">
-                ${message}
+                ${escapeHTML(message)}
                 <br><br>
                 Check another date or refresh the fixtures.
             </div>
@@ -1641,6 +1783,13 @@ function renderEvents() {
                 ? (x.awayScore ?? "—")
                 : "AWAY";
 
+        const groupStatus =
+            isLive
+                ? "Live"
+                : isFinished
+                    ? "Results"
+                    : "Upcoming";
+
         return `
 
             ${leagueBreak ? `
@@ -1653,7 +1802,7 @@ function renderEvents() {
                     </div>
 
                     <div class="league-break-right">
-                        ${isLive ? "Live" : isFinished ? "Results" : "Upcoming"}
+                        ${groupStatus}
                     </div>
 
                 </div>
