@@ -1668,8 +1668,26 @@ async function refreshMatches(force) {
     let data;
     try { data = rawText ? JSON.parse(rawText) : {}; }
     catch { throw new Error(`The sports server returned an invalid response (${response.status}).`); }
-    if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
-    allEvents = Array.isArray(data.response) ? data.response : (Array.isArray(data.results) ? data.results : []);
+    if (!response.ok) {
+      const detail = data.message || data.error || data.errors || `Request failed (${response.status})`;
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    }
+
+    // Accept both the Render wrapper format ({ events: [...] }) and the
+    // original API-SPORTS format ({ response: [...], results: n }).
+    const eventList =
+      (Array.isArray(data.events) && data.events) ||
+      (Array.isArray(data.response) && data.response) ||
+      (Array.isArray(data.results) && data.results) ||
+      (Array.isArray(data.data?.events) && data.data.events) ||
+      (Array.isArray(data.data?.response) && data.data.response) ||
+      [];
+
+    if (data.errors && !Array.isArray(eventList)) {
+      throw new Error(typeof data.errors === 'string' ? data.errors : JSON.stringify(data.errors));
+    }
+
+    allEvents = eventList;
     renderEvents();
     if (note) note.textContent = `Showing ${currentSport.toUpperCase()} · ${date} · refreshed ${new Date().toLocaleTimeString()}`;
   } catch (error) {
