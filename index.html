@@ -1,22 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-
 <meta name="theme-color" content="#111c28">
-
-<title>JOSKEV BETS — Home</title>
-
+<title>JOSKEV SPORTS — Live Scores</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
+
 
 *{
     box-sizing:border-box;
@@ -1417,2022 +1412,331 @@ body {
     font-weight: 600;
 }
 
+
+
+/* Live sports data: same original match-card visual language, without betting controls. */
+.score-value{
+    height:36px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:19px;
+    background:#263746;
+    color:#f1f3f4;
+    font-size:12px;
+    font-weight:700;
+    white-space:nowrap;
+}
+.score-value.live{
+    color:#9be13b;
+}
+.score-value.status{
+    background:#1b2a36;
+    color:#b9c2c8;
+    font-size:9px;
+    font-weight:600;
+}
+.score-value.status.live{
+    color:#9be13b;
+}
+.data-message{
+    margin:14px 20px;
+    padding:12px;
+    border-radius:5px;
+    background:#172532;
+    color:#aab6be;
+    font-size:11px;
+    line-height:1.5;
+    text-align:center;
+}
+.refresh-note{
+    color:#788690;
+    font-size:8px;
+    text-align:center;
+    padding:8px 20px 12px;
+}
+.sport[aria-pressed="true"]{color:#fff;font-weight:600}
+button.filter{cursor:pointer}
+
+
+.sports-navigation .sport,
+.bottom-navigation .bottom-item,
+.side-menu .side-link{
+    border:0;
+    font-family:inherit;
+    cursor:pointer;
+}
+.sports-navigation .sport{background:transparent;}
+.bottom-navigation .bottom-item{background:none;}
+.side-menu .side-link{width:100%;background:none;text-align:left;}
+
 </style>
 </head>
-
 <body>
-
 <div class="app">
-
-
-<!-- =====================================================
-     FIXED TOP SECTION
-===================================================== -->
-
-<div class="fixed-top">
-
-
-    <!-- TOP HEADER -->
-
+  <div class="fixed-top">
     <header class="topbar">
-
-        <button
-            class="menu-button"
-            onclick="openMenu()"
-        >
-            <i class="fa-solid fa-bars"></i>
-        </button>
-
-        <div class="logo" aria-label="JOSKEV BETS">
-            <span>JOSKEV</span>
-            <span class="logo-bets">BETS</span>
-        </div>
-
-        <div id="headerAuthActions" class="auth-header-actions">
-            <a class="auth-header-button" href="login.html">Login</a>
-            <a class="auth-header-button register" href="register.html">Register</a>
-        </div>
-
-        <button
-            class="header-icon"
-            onclick="showInfo(
-                'Search',
-                'Search soccer teams, leagues and matches.'
-            )"
-        >
-            <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-
-        <button
-            class="header-icon"
-            onclick="showInfo(
-                'Notifications',
-                'Your notifications will appear here.'
-            )"
-        >
-            <i class="fa-regular fa-bell"></i>
-        </button>
-
+      <button class="menu-button" onclick="openMenu()" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+      <div class="logo" aria-label="JOSKEV SPORTS"><span>JOSKEV</span><span class="logo-bets">SPORTS</span></div>
+      <div id="headerAuthActions" class="auth-header-actions">
+        <a class="auth-header-button" href="login.html">Login</a>
+        <a class="auth-header-button register" href="register.html">Register</a>
+      </div>
+      <button class="header-icon" onclick="searchMatches()" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+      <button class="header-icon" onclick="refreshMatches(true)" aria-label="Refresh scores"><i class="fa-solid fa-rotate"></i></button>
     </header>
 
-
-    <!-- SPORTS NAV -->
-
-    <nav class="sports-navigation" aria-label="Sports and games">
-
-        <div class="sport active" aria-current="page">
-
-            <div class="sport-icon">
-                <img src="icons/soccer.png" alt="" draggable="false">
-            </div>
-
-            <div>Soccer</div>
-
-        </div>
-
-
-        <div class="sport">
-
-            <div class="sport-icon">
-                <img src="icons/ligi-bigi.png" alt="" draggable="false">
-            </div>
-
-            <div>Ligi Bigi</div>
-
-        </div>
-
-
-        <div class="sport">
-
-            <div class="sport-icon">
-                <img src="icons/virtuals.png" alt="" draggable="false">
-            </div>
-
-            <div>Virtuals</div>
-
-        </div>
-
-
-       <a href="./aviator.html" class="sport">
-
-    <div class="sport-icon">
-        <img src="icons/aviator.png" alt="" draggable="false">
-    </div>
-
-    <div>Aviator</div>
-
-</a>
-
-
-        <div
-            class="sport"
-            onclick="goCasino()"
-            role="button"
-            tabindex="0"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goCasino();}"
-        >
-
-            <div class="sport-icon">
-                <img src="icons/crash-games.png" alt="" draggable="false">
-            </div>
-
-            <div>Crash Games</div>
-
-        </div>
-
-
-        <div
-            class="sport more-sport"
-            onclick="openMenu()"
-            role="button"
-            tabindex="0"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMenu();}"
-        >
-
-            <div class="sport-icon">
-                <img src="icons/more.png" alt="" draggable="false">
-            </div>
-
-            <div>More</div>
-
-        </div>
-
+    <nav class="sports-navigation" aria-label="Sports">
+      <button class="sport active" data-sport="football" aria-pressed="true" onclick="changeSport('football',this)">
+        <div class="sport-icon"><img src="icons/soccer.png" alt="" draggable="false"></div><div>Soccer</div>
+      </button>
+      <button class="sport" data-sport="basketball" aria-pressed="false" onclick="changeSport('basketball',this)">
+        <div class="sport-icon"><i class="fa-solid fa-basketball" style="font-size:25px"></i></div><div>Basketball</div>
+      </button>
+      <button class="sport" data-sport="baseball" aria-pressed="false" onclick="changeSport('baseball',this)">
+        <div class="sport-icon"><i class="fa-solid fa-baseball" style="font-size:25px"></i></div><div>Baseball</div>
+      </button>
+      <button class="sport" data-sport="formula1" aria-pressed="false" onclick="changeSport('formula1',this)">
+        <div class="sport-icon"><i class="fa-solid fa-flag-checkered" style="font-size:25px"></i></div><div>Formula 1</div>
+      </button>
+      <button class="sport" data-sport="hockey" aria-pressed="false" onclick="changeSport('hockey',this)">
+        <div class="sport-icon"><i class="fa-solid fa-hockey-puck" style="font-size:25px"></i></div><div>Hockey</div>
+      </button>
+      <button class="sport more-sport" onclick="openMenu()">
+        <div class="sport-icon"><img src="icons/more.png" alt="" draggable="false"></div><div>More</div>
+      </button>
     </nav>
 
-
-    <!-- FIXED CATEGORY BAR -->
-
     <div class="category-tabs">
-
-        <div class="category-tab active">
-            Highlights
-        </div>
-
-        <div
-            class="category-tab"
-            onclick="setCategory(this)"
-        >
-            Upcoming
-        </div>
-
-        <div
-            class="category-tab"
-            onclick="setCategory(this)"
-        >
-            Countries
-        </div>
-
-        <div
-            class="category-tab"
-            onclick="setCategory(this)"
-        >
-            Zoom Soccer
-        </div>
-
+      <button class="category-tab active" onclick="setCategory(this,'all')">Highlights</button>
+      <button class="category-tab" onclick="setCategory(this,'upcoming')">Upcoming</button>
+      <button class="category-tab" onclick="setCategory(this,'live')">Live</button>
+      <button class="category-tab" onclick="setCategory(this,'finished')">Results</button>
     </div>
-
-
-    <!-- FIXED FILTER BAR -->
 
     <div class="filters">
-
-        <button
-            class="filter"
-            onclick="showInfo(
-                'Filters',
-                'Choose the soccer markets and leagues you want to display.'
-            )"
-        >
-
-            <i class="fa-solid fa-gear"></i>
-
-            Filters
-
-            <span class="filter-arrow">
-                <i class="fa-solid fa-chevron-down"></i>
-            </span>
-
-        </button>
-
-
-        <button
-            class="filter"
-            onclick="showInfo(
-                'Today',
-                'Showing today soccer fixtures.'
-            )"
-        >
-            Today
-
-            <span class="filter-arrow">
-                <i class="fa-solid fa-chevron-down"></i>
-            </span>
-
-        </button>
-
-
-        <button
-            class="filter"
-            onclick="showInfo(
-                'Top leagues',
-                'Popular soccer leagues are shown first.'
-            )"
-        >
-            Top leagues
-
-            <span class="filter-arrow">
-                <i class="fa-solid fa-chevron-down"></i>
-            </span>
-
-        </button>
-
-
-        <button
-            class="filter"
-            onclick="showInfo(
-                'Market',
-                'Currently viewing 1X2.'
-            )"
-        >
-            1×2
-
-            <span class="filter-arrow">
-                <i class="fa-solid fa-chevron-down"></i>
-            </span>
-
-        </button>
-
+      <button class="filter" onclick="refreshMatches(true)"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      <button class="filter" onclick="changeDate(-1)"><i class="fa-solid fa-chevron-left"></i> Previous day</button>
+      <button class="filter" onclick="changeDate(1)">Next day <i class="fa-solid fa-chevron-right"></i></button>
+      <button class="filter" onclick="setToday()">Today</button>
     </div>
+  </div>
 
-</div>
-
-
-<!-- =====================================================
-     ONLY THIS AREA SCROLLS
-===================================================== -->
-
-<main class="scroll-area">
-
+  <main class="scroll-area">
     <section class="soccer-list">
-
-
-        <!-- ODDS HEADER -->
-
-        <div class="odds-heading">
-
-            <div>Teams</div>
-
-            <div>1</div>
-
-            <div>X</div>
-
-            <div>2</div>
-
-        </div>
-
-
-        <!-- BOLOGNA / ROMA -->
-
-        <article
-            class="match"
-            data-match-id="bologna-roma"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-                    <i class="fa-solid fa-futbol"></i>
-                    Italy • Serie A
-                </div>
-
-                <div class="match-time">
-                    04/12, 22:45
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Bologna<br>
-                    As Roma
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="bologna-roma"
-                    data-selection="Bologna"
-                    data-odd="4.80"
-                    onclick="selectBet(this)"
-                >
-                    4.80
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="bologna-roma"
-                    data-selection="Draw"
-                    data-odd="3.90"
-                    onclick="selectBet(this)"
-                >
-                    3.90
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="bologna-roma"
-                    data-selection="As Roma"
-                    data-odd="1.77"
-                    onclick="selectBet(this)"
-                >
-                    1.77
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +84 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <!-- BAYERN -->
-
-        <article
-            class="match"
-            data-match-id="bayern-paderborn"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-
-                    <i class="fa-solid fa-futbol"></i>
-                    Germany • Bundesliga
-
-                </div>
-
-                <div class="match-time">
-                    04/12, 22:30
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Bayern Munich<br>
-                    Paderborn
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="bayern-paderborn"
-                    data-selection="Bayern Munich"
-                    data-odd="1.17"
-                    onclick="selectBet(this)"
-                >
-                    1.17
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="bayern-paderborn"
-                    data-selection="Draw"
-                    data-odd="9.40"
-                    onclick="selectBet(this)"
-                >
-                    9.40
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="bayern-paderborn"
-                    data-selection="Paderborn"
-                    data-odd="14.00"
-                    onclick="selectBet(this)"
-                >
-                    14.00
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +81 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <!-- TOULOUSE / PSG -->
-
-        <article
-            class="match"
-            data-match-id="toulouse-psg"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-
-                    <i class="fa-solid fa-futbol"></i>
-                    France • Ligue 1
-
-                </div>
-
-                <div class="match-time">
-                    04/12, 22:45
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Toulouse<br>
-                    PSG
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="toulouse-psg"
-                    data-selection="Toulouse"
-                    data-odd="6.60"
-                    onclick="selectBet(this)"
-                >
-                    6.60
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="toulouse-psg"
-                    data-selection="Draw"
-                    data-odd="5.40"
-                    onclick="selectBet(this)"
-                >
-                    5.40
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="toulouse-psg"
-                    data-selection="PSG"
-                    data-odd="1.44"
-                    onclick="selectBet(this)"
-                >
-                    1.44
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +84 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <!-- SHEFFIELD -->
-
-        <article
-            class="match"
-            data-match-id="sheffield-westham"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-
-                    <i class="fa-solid fa-futbol"></i>
-                    England • Championship
-
-                </div>
-
-                <div class="match-time">
-                    04/12, 23:00
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Sheffield Utd<br>
-                    West Ham
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="sheffield-westham"
-                    data-selection="Sheffield Utd"
-                    data-odd="3.00"
-                    onclick="selectBet(this)"
-                >
-                    3.00
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="sheffield-westham"
-                    data-selection="Draw"
-                    data-odd="3.40"
-                    onclick="selectBet(this)"
-                >
-                    3.40
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="sheffield-westham"
-                    data-selection="West Ham"
-                    data-odd="2.42"
-                    onclick="selectBet(this)"
-                >
-                    2.42
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +82 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <!-- UKRAINE -->
-
-        <article
-            class="match"
-            data-match-id="ukraine-premier"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-
-                    <i class="fa-solid fa-futbol"></i>
-                    Ukraine • Premier League
-
-                </div>
-
-                <div class="match-time">
-                    04/12, 19:00
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Dynamo Kyiv<br>
-                    Shakhtar
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="ukraine-premier"
-                    data-selection="Dynamo Kyiv"
-                    data-odd="2.20"
-                    onclick="selectBet(this)"
-                >
-                    2.20
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="ukraine-premier"
-                    data-selection="Draw"
-                    data-odd="3.25"
-                    onclick="selectBet(this)"
-                >
-                    3.25
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="ukraine-premier"
-                    data-selection="Shakhtar"
-                    data-odd="2.85"
-                    onclick="selectBet(this)"
-                >
-                    2.85
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +76 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <!-- POPULAR MARKETS -->
-
-        <section class="more-markets">
-
-            <div class="more-title">
-                Popular Soccer Markets
-            </div>
-
-            <div class="market-pills">
-
-                <div class="market-pill">
-
-                    <div class="market-pill-name">
-                        Double Chance
-                    </div>
-
-                    <div class="market-pill-value">
-                        1X / X2
-                    </div>
-
-                </div>
-
-
-                <div class="market-pill">
-
-                    <div class="market-pill-name">
-                        Over / Under
-                    </div>
-
-                    <div class="market-pill-value">
-                        2.5 Goals
-                    </div>
-
-                </div>
-
-
-                <div class="market-pill">
-
-                    <div class="market-pill-name">
-                        Both Teams
-                    </div>
-
-                    <div class="market-pill-value">
-                        To Score
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- LALIGA -->
-
-        <div class="league-break">
-
-            <div class="league-break-left">
-
-                <i class="fa-solid fa-futbol"></i>
-                Spain • LaLiga
-
-            </div>
-
-            <div class="league-break-right">
-                Upcoming
-            </div>
-
-        </div>
-
-
-        <article
-            class="match"
-            data-match-id="sevilla-valencia"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-                    LaLiga
-                </div>
-
-                <div class="match-time">
-                    05/12, 18:00
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Sevilla<br>
-                    Valencia
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="sevilla-valencia"
-                    data-selection="Sevilla"
-                    data-odd="2.10"
-                    onclick="selectBet(this)"
-                >
-                    2.10
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="sevilla-valencia"
-                    data-selection="Draw"
-                    data-odd="3.25"
-                    onclick="selectBet(this)"
-                >
-                    3.25
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="sevilla-valencia"
-                    data-selection="Valencia"
-                    data-odd="3.50"
-                    onclick="selectBet(this)"
-                >
-                    3.50
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +73 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <!-- SERIE A -->
-
-        <div class="league-break">
-
-            <div class="league-break-left">
-
-                <i class="fa-solid fa-futbol"></i>
-                Italy • Serie A
-
-            </div>
-
-            <div class="league-break-right">
-                Upcoming
-            </div>
-
-        </div>
-
-
-        <article
-            class="match"
-            data-match-id="juventus-napoli"
-        >
-
-            <div class="match-info">
-
-                <div class="league">
-                    Serie A
-                </div>
-
-                <div class="match-time">
-                    05/12, 20:45
-                </div>
-
-            </div>
-
-
-            <div class="match-row">
-
-                <div class="teams">
-                    Juventus<br>
-                    Napoli
-                </div>
-
-
-                <button
-                    class="odd"
-                    data-match="juventus-napoli"
-                    data-selection="Juventus"
-                    data-odd="2.25"
-                    onclick="selectBet(this)"
-                >
-                    2.25
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="juventus-napoli"
-                    data-selection="Draw"
-                    data-odd="3.30"
-                    onclick="selectBet(this)"
-                >
-                    3.30
-                </button>
-
-
-                <button
-                    class="odd"
-                    data-match="juventus-napoli"
-                    data-selection="Napoli"
-                    data-odd="3.00"
-                    onclick="selectBet(this)"
-                >
-                    3.00
-                </button>
-
-            </div>
-
-
-            <div class="market-foot">
-
-                <div class="market-icon">
-                    <i class="fa-regular fa-circle-dollar-to-slot"></i>
-                </div>
-
-                <div class="market-count">
-                    +81 Markets
-                </div>
-
-            </div>
-
-        </article>
-
-
-        <div class="demo-notice">
-
-            JOSKEV BETS demo interface.
-            Match and odds values are demonstration values until connected
-            to an authorized sports-data and betting backend.
-
-        </div>
-
+      <div class="odds-heading">
+        <div>Teams / League</div><div>Home</div><div>Away</div><div>Status</div>
+      </div>
+      <div id="matchesContainer">
+        <div class="data-message">Loading live sports fixtures…</div>
+      </div>
+      <div id="dataMessage" class="refresh-note">Sports information is provided by API-SPORTS.</div>
     </section>
+  </main>
 
-</main>
+  <nav class="bottom-navigation" aria-label="Main navigation">
+    <button class="bottom-item active" onclick="setBottomTab(this,'Home')"><div class="bottom-icon"><i class="fa-solid fa-house"></i></div><div>Home</div></button>
+    <button class="bottom-item" onclick="setCategoryByName('live',this)"><div class="bottom-icon"><i class="fa-regular fa-circle-play"></i></div><div>Live</div></button>
+    <button class="bottom-item" onclick="setCategoryByName('upcoming',this)"><div class="bottom-icon"><i class="fa-regular fa-calendar"></i></div><div>Fixtures</div></button>
+    <button class="bottom-item" onclick="setCategoryByName('finished',this)"><div class="bottom-icon"><i class="fa-solid fa-flag-checkered"></i></div><div>Results</div></button>
+    <a href="profile.html" class="bottom-item"><div class="bottom-icon"><i class="fa-regular fa-user"></i></div><div>Profile</div></a>
+  </nav>
 
-
-<!-- =====================================================
-     FIXED BOTTOM
-===================================================== -->
-
-<div id="betDetailsBar" class="bet-details-bar" aria-live="polite">
-    <span>Odds <strong id="barTotalOdds">1.00</strong></span>
-    <span>Payout <strong id="barPayout">KES 0.00</strong></span>
-</div>
-
-<nav class="bottom-navigation">
-
-    <a
-        href="index.html"
-        class="bottom-item active"
-    >
-
-        <div class="bottom-icon">
-            <i class="fa-solid fa-house"></i>
-        </div>
-
-        <div>
-            Home
-        </div>
-
-    </a>
-
-
-    <a
-        href="live.html"
-        class="bottom-item"
-    >
-
-        <div class="bottom-icon">
-            <i class="fa-regular fa-circle-play"></i>
-        </div>
-
-        <div>
-            Live
-        </div>
-
-    </a>
-
-
-    <button
-        class="bottom-item bet-slip-item"
-        onclick="openBetSlip()"
-    >
-
-        <div class="bet-slip-circle" id="betSlipCircleCount">0</div>
-
-        <div class="bet-slip-label">
-            Bet Slip
-        </div>
-
-        <span
-            id="betCount"
-            class="bet-count"
-        >
-            0
-        </span>
-
-    </button>
-
-
-    <a
-        href="mybets.html"
-        class="bottom-item"
-    >
-
-        <div class="bottom-icon">
-            <i class="fa-regular fa-rectangle-list"></i>
-        </div>
-
-        <div>
-            My Bets
-        </div>
-
-    </a>
-
-
-    <a
-        href="profile.html"
-        class="bottom-item"
-    >
-
-        <div class="bottom-icon">
-            <i class="fa-regular fa-user"></i>
-        </div>
-
-        <div>
-            Profile
-        </div>
-
-    </a>
-
-</nav>
-
-
-<!-- =====================================================
-     MENU
-===================================================== -->
-
-<div
-    id="menuOverlay"
-    class="menu-overlay"
-    onclick="closeMenuOutside(event)"
->
-
+  <div id="menuOverlay" class="menu-overlay" onclick="closeMenuOutside(event)">
     <aside class="side-menu">
-
-        <div class="side-header">
-
-            <div class="side-logo">
-                JOSKEV BETS
-            </div>
-
-            <button
-                class="side-close"
-                onclick="closeMenu()"
-            >
-                ×
-            </button>
-
-        </div>
-
-
-        <a href="index.html" class="side-link">
-            <i class="fa-solid fa-house"></i>
-            Home
-        </a>
-
-        <a href="sports.html" class="side-link">
-            <i class="fa-solid fa-futbol"></i>
-            Soccer
-        </a>
-
-        <a href="live.html" class="side-link">
-            <i class="fa-solid fa-circle-play"></i>
-            Live Soccer
-        </a>
-
-        <a href="aviator.html" class="side-link">
-            <i class="fa-solid fa-plane"></i>
-            Aviator
-        </a>
-
-        <a href="casino.html" class="side-link">
-            <i class="fa-solid fa-dice"></i>
-            Casino
-        </a>
-
-        <a href="jackpots.html" class="side-link">
-            <i class="fa-solid fa-trophy"></i>
-            Jackpots
-        </a>
-
-        <a href="profile.html" class="side-link">
-            <i class="fa-solid fa-wallet"></i>
-            Wallet
-        </a>
-
-        <a href="promotions.html" class="side-link">
-            <i class="fa-solid fa-gift"></i>
-            Promotions
-        </a>
-
-        <a href="mybets.html" class="side-link">
-            <i class="fa-solid fa-receipt"></i>
-            My Bets
-        </a>
-
-        <a href="profile.html" class="side-link">
-            <i class="fa-regular fa-user"></i>
-            Profile
-        </a>
-
-        <a href="help.html" class="side-link">
-            <i class="fa-regular fa-circle-question"></i>
-            Help & Support
-        </a>
-
+      <div class="side-header"><div class="side-logo">JOSKEV SPORTS</div><button class="side-close" onclick="closeMenu()">×</button></div>
+      <button class="side-link" onclick="changeSport('football');closeMenu()"><i class="fa-solid fa-futbol"></i> Soccer</button>
+      <button class="side-link" onclick="changeSport('basketball');closeMenu()"><i class="fa-solid fa-basketball"></i> Basketball</button>
+      <button class="side-link" onclick="changeSport('baseball');closeMenu()"><i class="fa-solid fa-baseball"></i> Baseball</button>
+      <button class="side-link" onclick="changeSport('formula1');closeMenu()"><i class="fa-solid fa-flag-checkered"></i> Formula 1</button>
+      <button class="side-link" onclick="changeSport('handball');closeMenu()"><i class="fa-solid fa-hand"></i> Handball</button>
+      <button class="side-link" onclick="changeSport('hockey');closeMenu()"><i class="fa-solid fa-hockey-puck"></i> Hockey</button>
+      <button class="side-link" onclick="changeSport('mma');closeMenu()"><i class="fa-solid fa-hand-fist"></i> MMA</button>
+      <button class="side-link" onclick="changeSport('nfl');closeMenu()"><i class="fa-solid fa-football"></i> NFL</button>
+      <button class="side-link" onclick="changeSport('rugby');closeMenu()"><i class="fa-solid fa-football"></i> Rugby</button>
+      <button class="side-link" onclick="changeSport('volleyball');closeMenu()"><i class="fa-solid fa-volleyball"></i> Volleyball</button>
+      <button class="side-link" onclick="changeSport('afl');closeMenu()"><i class="fa-solid fa-football"></i> AFL</button>
+      <a href="profile.html" class="side-link"><i class="fa-regular fa-user"></i> Profile</a>
     </aside>
-
+  </div>
 </div>
-
-
-<!-- =====================================================
-     INFO MODAL
-===================================================== -->
-
-<div
-    id="infoModal"
-    class="modal"
-    onclick="closeInfoOutside(event)"
->
-
-    <div
-        class="modal-box"
-        onclick="event.stopPropagation()"
-    >
-
-        <div class="modal-head">
-
-            <div
-                id="modalTitle"
-                class="modal-title"
-            >
-                JOSKEV BETS
-            </div>
-
-            <button
-                class="modal-close"
-                onclick="closeInfo()"
-            >
-                ×
-            </button>
-
-        </div>
-
-
-        <div
-            id="modalText"
-            class="modal-text"
-        >
-            JOSKEV BETS information.
-        </div>
-
-
-        <button
-            class="modal-button"
-            onclick="closeInfo()"
-        >
-            OK
-        </button>
-
-    </div>
-
-</div>
-
-
-<!-- =====================================================
-     BET SLIP
-===================================================== -->
-
-<div
-    id="betSlipOverlay"
-    class="bet-slip-overlay"
-    onclick="closeBetSlipOutside(event)"
->
-
-    <div
-        class="bet-slip"
-        onclick="event.stopPropagation()"
-    >
-
-        <div class="bet-slip-header">
-
-            <div>
-
-                <div class="bet-slip-title">
-                    Bet Slip
-                </div>
-
-                <div
-                    id="betSlipSubtitle"
-                    class="bet-slip-sub"
-                >
-                    0 selections
-                </div>
-
-            </div>
-
-            <button
-                class="close-slip"
-                onclick="closeBetSlip()"
-            >
-                ×
-            </button>
-
-        </div>
-
-
-        <div
-            id="emptySlip"
-            class="empty-slip"
-        >
-            Your bet slip is empty.
-            <br>
-            Tap any odds to add a selection.
-        </div>
-
-
-        <div id="selectionsContainer"></div>
-
-
-        <div
-            id="betSummary"
-            class="bet-summary"
-            style="display:none;"
-        >
-
-            <div class="summary-row">
-                <span>Selections</span>
-                <strong id="summarySelections">0</strong>
-            </div>
-
-            <div class="summary-row">
-                <span>Total Odds</span>
-                <strong
-                    id="totalOdds"
-                    class="total-odds"
-                >
-                    1.00
-                </strong>
-            </div>
-
-
-            <div>
-
-                <div class="stake-label">
-                    Stake (KES)
-                </div>
-
-                <input
-                    id="stakeInput"
-                    class="stake-input"
-                    type="number"
-                    min="1"
-                    placeholder="Enter stake"
-                >
-
-            </div>
-
-
-            <div class="summary-row" style="margin-top:9px;">
-
-                <span>
-                    Potential Return
-                </span>
-
-                <strong id="potentialReturn">
-                    KES 0.00
-                </strong>
-
-            </div>
-
-
-            <div class="slip-actions">
-
-                <button
-                    class="slip-button clear-button"
-                    onclick="clearBets()"
-                >
-                    Clear All
-                </button>
-
-                <button
-                    class="slip-button continue-button"
-                    onclick="continueBet()"
-                >
-                    Continue
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
 
 <script>
-
-/* =========================================================
-   SUPABASE
-========================================================= */
-
-const SUPABASE_URL =
-    "https://aiybmpxulqyyvvavwohe.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY =
-    "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
-
+const SUPABASE_URL = "https://aiybmpxulqyyvvavwohe.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
 let supabaseClient = null;
+let currentSport = 'football';
+let currentCategory = 'all';
+let currentDate = new Date();
+let allEvents = [];
+let refreshTimer = null;
 
+// GitHub Pages frontend -> Render sports API backend.
+const SPORTS_API_BASE = 'https://joskevbets-github-io.onrender.com';
 
-/* =========================================================
-   BET SLIP
-========================================================= */
-
-let selectedBets = [];
-
-
-/* =========================================================
-   INITIALIZE
-========================================================= */
-
-async function initializeApp(){
-
-    try{
-
-        if(
-            !window.supabase ||
-            !SUPABASE_URL ||
-            !SUPABASE_PUBLISHABLE_KEY
-        ){
-            return;
-        }
-
-        supabaseClient =
-            window.supabase.createClient(
-                SUPABASE_URL,
-                SUPABASE_PUBLISHABLE_KEY
-            );
-
-        const { data: { session }, error } =
-            await supabaseClient.auth.getSession();
-
-        if(error) throw error;
-
-        updateHeaderAuthState(session);
-
-        supabaseClient.auth.onAuthStateChange((_event, newSession) => {
-            updateHeaderAuthState(newSession);
-        });
-
-    }catch(error){
-
-        console.warn(
-            "Supabase:",
-            error
-        );
-
+async function initializeApp() {
+  try {
+    if (window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      updateHeaderAuthState(session);
+      supabaseClient.auth.onAuthStateChange((_event, newSession) => updateHeaderAuthState(newSession));
     }
-
+  } catch (error) { console.warn('Supabase:', error); }
+  await refreshMatches(false);
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => refreshMatches(false), 30 * 60 * 1000);
 }
 
-
-/* =========================================================
-   HEADER AUTHENTICATION STATE
-========================================================= */
-
-function updateHeaderAuthState(session){
-
-    const headerActions =
-        document.getElementById("headerAuthActions");
-
-    if(!headerActions) return;
-
-    if(session && session.user){
-        headerActions.innerHTML = `
-            <button
-                type="button"
-                class="deposit-button"
-                onclick="goWallet()"
-            >
-                Deposit
-            </button>
-        `;
-    }else{
-        headerActions.innerHTML = `
-            <a class="auth-header-button" href="login.html">Login</a>
-            <a class="auth-header-button register" href="register.html">Register</a>
-        `;
-    }
+function updateHeaderAuthState(session) {
+  const target = document.getElementById('headerAuthActions');
+  if (!target) return;
+  target.innerHTML = session && session.user
+    ? '<a class="auth-header-button" href="profile.html">Profile</a>'
+    : '<a class="auth-header-button" href="login.html">Login</a><a class="auth-header-button register" href="register.html">Register</a>';
 }
-
-
-/* =========================================================
-   NAVIGATION
-========================================================= */
-
-function goWallet(){
-    window.location.href="profile.html";
+function openMenu() { document.getElementById('menuOverlay').classList.add('show'); }
+function closeMenu() { document.getElementById('menuOverlay').classList.remove('show'); }
+function closeMenuOutside(event) { if (event.target.id === 'menuOverlay') closeMenu(); }
+function setCategory(element, category) {
+  document.querySelectorAll('.category-tab').forEach(tab => tab.classList.remove('active'));
+  element.classList.add('active');
+  currentCategory = category;
+  renderEvents();
 }
-
-function goAviator() {
-    window.location.href = "./aviator.html";
+function setCategoryByName(category, element) {
+  currentCategory = category;
+  document.querySelectorAll('.category-tab').forEach(tab => {
+    const label = tab.textContent.trim().toLowerCase();
+    tab.classList.toggle('active',
+      (category === 'all' && label === 'highlights') ||
+      (category === 'upcoming' && label === 'upcoming') ||
+      (category === 'live' && label === 'live') ||
+      (category === 'finished' && label === 'results'));
+  });
+  if (element) {
+    document.querySelectorAll('.bottom-item').forEach(item => item.classList.remove('active'));
+    element.classList.add('active');
+  }
+  renderEvents();
 }
-
-function goCasino(){
-    window.location.href="casino.html";
+function setBottomTab(element) {
+  document.querySelectorAll('.bottom-item').forEach(item => item.classList.remove('active'));
+  element.classList.add('active');
 }
-
-
-/* =========================================================
-   CATEGORY
-========================================================= */
-
-function setCategory(element){
-
-    document
-        .querySelectorAll(".category-tab")
-        .forEach(tab=>{
-            tab.classList.remove("active");
-        });
-
-    element.classList.add("active");
-
+function changeSport(sport, element) {
+  currentSport = sport;
+  document.querySelectorAll('.sports-navigation .sport').forEach(item => {
+    item.classList.toggle('active', item.dataset.sport === sport);
+    item.setAttribute('aria-pressed', item.dataset.sport === sport ? 'true' : 'false');
+  });
+  refreshMatches(false);
 }
-
-
-/* =========================================================
-   SELECT BET
-========================================================= */
-
-function selectBet(button){
-
-    const matchId = button.dataset.match;
-    const selection = button.dataset.selection;
-    const odd = parseFloat(button.dataset.odd);
-
-    const match = button.closest(".match");
-    if(!match || !matchId || !Number.isFinite(odd)) return;
-
-    const teams = match.querySelector(".teams").innerText.replace(/\n/g," vs ");
-    const league = match.querySelector(".league").innerText.trim();
-    const time = match.querySelector(".match-time").innerText.trim();
-
-    const existing = selectedBets.findIndex(
-        bet => bet.matchId === matchId
-    );
-
-    // Tapping the already-selected outcome removes it from the betslip.
-    if(existing >= 0 && selectedBets[existing].selection === selection){
-
-        selectedBets.splice(existing, 1);
-        button.classList.remove("selected");
-
-    } else {
-
-        const bet = { matchId, selection, odd, teams, league, time };
-
-        // Only one outcome per match: choosing another replaces the old one.
-        if(existing >= 0){
-            selectedBets[existing] = bet;
-        } else {
-            selectedBets.push(bet);
-        }
-
-        match.querySelectorAll(".odd").forEach(btn => {
-            btn.classList.toggle("selected", btn === button);
-        });
-    }
-
-    saveBets();
-    renderBetSlip();
+function dateString(date) {
+  const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
 }
-
-
-/* =========================================================
-   REMOVE BET
-========================================================= */
-
-function removeBet(matchId){
-
-    selectedBets = selectedBets.filter(
-        bet => bet.matchId !== matchId
-    );
-
-    // Clear the selected colour on every odds button for this match.
-    document.querySelectorAll(".odd").forEach(button => {
-        if(button.dataset.match === matchId){
-            button.classList.remove("selected");
-        }
+function changeDate(offset) {
+  currentDate.setDate(currentDate.getDate() + offset);
+  refreshMatches(false);
+}
+function setToday() { currentDate = new Date(); refreshMatches(false); }
+function searchMatches() {
+  const q = prompt('Search teams, leagues or events:');
+  if (q === null) return;
+  const query = q.trim().toLowerCase();
+  document.querySelectorAll('.match').forEach(card => {
+    card.style.display = !query || card.textContent.toLowerCase().includes(query) ? '' : 'none';
+  });
+}
+async function refreshMatches(force) {
+  const container = document.getElementById('matchesContainer');
+  const note = document.getElementById('dataMessage');
+  if (!container) return;
+  container.innerHTML = '<div class="data-message">Loading fixtures…</div>';
+  const date = dateString(currentDate);
+  try {
+    const url = `${SPORTS_API_BASE}/api/sports/${encodeURIComponent(currentSport)}/events?date=${encodeURIComponent(date)}${force ? '&refresh=1' : ''}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+      headers: { 'Accept': 'application/json' }
     });
-
-    saveBets();
-    renderBetSlip();
+    const rawText = await response.text();
+    let data;
+    try { data = rawText ? JSON.parse(rawText) : {}; }
+    catch { throw new Error(`The sports server returned an invalid response (${response.status}).`); }
+    if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
+    allEvents = Array.isArray(data.response) ? data.response : (Array.isArray(data.results) ? data.results : []);
+    renderEvents();
+    if (note) note.textContent = `Showing ${currentSport.toUpperCase()} · ${date} · refreshed ${new Date().toLocaleTimeString()}`;
+  } catch (error) {
+    container.innerHTML = `<div class="data-message">${escapeHTML(error.message)}<br><br>Check the Render sports server, its API key, and its CORS setting.</div>`;
+    if (note) note.textContent = 'Live data is currently unavailable.';
+  }
 }
-
-/* =========================================================
-   RENDER BET SLIP
-========================================================= */
-
-function renderBetSlip(){
-
-    const container =
-        document.getElementById(
-            "selectionsContainer"
-        );
-
-    const empty =
-        document.getElementById(
-            "emptySlip"
-        );
-
-    const summary =
-        document.getElementById(
-            "betSummary"
-        );
-
-    const subtitle =
-        document.getElementById(
-            "betSlipSubtitle"
-        );
-
-    const count =
-        document.getElementById(
-            "betCount"
-        );
-
-
-    if(selectedBets.length===0){
-
-        container.innerHTML="";
-
-        empty.style.display="block";
-
-        summary.style.display="none";
-
-        subtitle.textContent=
-            "0 selections";
-
-        count.style.display="none";
-
-        const circleCount = document.getElementById("betSlipCircleCount");
-        if (circleCount) circleCount.textContent = "0";
-        const detailsBar = document.getElementById("betDetailsBar");
-        if (detailsBar) detailsBar.classList.remove("visible");
-
-        return;
-
-    }
-
-
-    empty.style.display="none";
-
-    summary.style.display="block";
-
-
-    subtitle.textContent =
-        selectedBets.length +
-        (
-            selectedBets.length===1
-            ?" selection"
-            :" selections"
-        );
-
-
-    count.textContent =
-        selectedBets.length;
-
-    count.style.display="flex";
-
-    const circleCount = document.getElementById("betSlipCircleCount");
-    if (circleCount) circleCount.textContent = String(selectedBets.length);
-    const detailsBar = document.getElementById("betDetailsBar");
-    if (detailsBar) detailsBar.classList.add("visible");
-
-
-    container.innerHTML =
-        selectedBets.map(
-            bet=>`
-
-                <div class="selected-bet">
-
-                    <div class="selected-top">
-
-                        <div class="selected-league">
-                            ${escapeHTML(bet.league)}
-                        </div>
-
-                        <button
-                            class="remove-bet"
-                            onclick="removeBet('${escapeHTML(bet.matchId)}')"
-                        >
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-
-                    </div>
-
-                    <div class="selected-teams">
-                        ${escapeHTML(bet.teams)}
-                    </div>
-
-                    <div class="selected-choice">
-                        ${escapeHTML(bet.selection)}
-                        • 1X2
-                    </div>
-
-                    <div class="selected-odd">
-                        @ ${bet.odd.toFixed(2)}
-                    </div>
-
-                </div>
-
-            `
-        ).join("");
-
-
-    updateSummary();
-
+function getEventInfo(item) {
+  const fixture = item.fixture || item.game || item.race || item.fight || item;
+  const teams = item.teams || item.competitors || {};
+  const home = teams.home || teams.homeTeam || item.home || item.competitor1 || {};
+  const away = teams.away || teams.awayTeam || item.away || item.competitor2 || {};
+  const scores = item.goals || item.scores || item.score || {};
+  const statusObj = fixture.status || item.status || {};
+  const short = String(statusObj.short || statusObj.code || statusObj.type || statusObj || '').toUpperCase();
+  const dateValue = fixture.date || item.date || item.start || item.timestamp || '';
+  const date = dateValue ? new Date(dateValue) : null;
+  const isFootball = currentSport === 'football';
+  const homeName = home.name || home.nickname || item.home_name || item.competitor1_name || (currentSport === 'formula1' ? item.circuit?.name : '') || 'Home';
+  const awayName = away.name || away.nickname || item.away_name || item.competitor2_name || (currentSport === 'formula1' ? item.competition?.name : '') || 'Away';
+  let homeScore = scores.home ?? scores.homeTeam ?? scores.home_score ?? item.home_score ?? null;
+  let awayScore = scores.away ?? scores.awayTeam ?? scores.away_score ?? item.away_score ?? null;
+  if (typeof homeScore === 'object' && homeScore !== null) homeScore = homeScore.total ?? homeScore.points ?? homeScore.current ?? null;
+  if (typeof awayScore === 'object' && awayScore !== null) awayScore = awayScore.total ?? awayScore.points ?? awayScore.current ?? null;
+  const elapsed = statusObj.elapsed ?? statusObj.timer ?? '';
+  const live = ['1H','2H','HT','ET','P','LIVE','INPLAY','Q1','Q2','Q3','Q4'].includes(short) || /LIVE|IN.?PLAY/.test(short);
+  const finished = ['FT','AET','PEN','ENDED','FINISHED','FINAL'].includes(short);
+  let status = live ? (elapsed ? `${elapsed}'` : 'LIVE') : finished ? 'FT' : short || (date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—');
+  const leagueObj = item.league || item.competition || item.tournament || {};
+  const league = [leagueObj.country || leagueObj.area || '', leagueObj.name || leagueObj.stage || currentSport.toUpperCase()].filter(Boolean).join(' • ');
+  const time = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'}) + ', ' + date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}) : 'Schedule TBA';
+  return {homeName,awayName,homeScore,awayScore,status,live,finished,league,time};
 }
-
-
-/* =========================================================
-   SUMMARY
-========================================================= */
-
-function updateSummary(){
-
-    let total=1;
-
-    selectedBets.forEach(
-        bet=>{
-            total*=bet.odd;
-        }
-    );
-
-
-    document.getElementById(
-        "summarySelections"
-    ).textContent =
-        selectedBets.length;
-
-
-    document.getElementById(
-        "totalOdds"
-    ).textContent =
-        total.toFixed(2);
-
-    const barOdds = document.getElementById("barTotalOdds");
-    if (barOdds) barOdds.textContent = total.toFixed(2);
-
-    updatePotentialReturn();
-
+function renderEvents() {
+  const container = document.getElementById('matchesContainer');
+  if (!container) return;
+  const events = allEvents.map((item,index)=>({item,index,info:getEventInfo(item)}));
+  const filtered = events.filter(row => currentCategory === 'all' ||
+    (currentCategory === 'live' && row.info.live) ||
+    (currentCategory === 'finished' && row.info.finished) ||
+    (currentCategory === 'upcoming' && !row.info.live && !row.info.finished));
+  if (!filtered.length) {
+    container.innerHTML = `<div class="data-message">No ${currentCategory === 'all' ? '' : currentCategory + ' '}fixtures found for this sport on ${dateString(currentDate)}.</div>`;
+    return;
+  }
+  let lastLeague = '';
+  container.innerHTML = filtered.map((row) => {
+    const x = row.info;
+    const leagueBreak = x.league !== lastLeague;
+    lastLeague = x.league;
+    return `${leagueBreak ? `<div class="league-break"><div class="league-break-left"><i class="fa-solid fa-futbol"></i> ${escapeHTML(x.league)}</div><div class="league-break-right">${x.live ? 'Live' : x.finished ? 'Finished' : 'Fixtures'}</div></div>` : ''}
+      <article class="match">
+        <div class="match-info"><div class="league"><i class="fa-solid fa-futbol"></i> ${escapeHTML(x.league)}</div><div class="match-time">${escapeHTML(x.time)}</div></div>
+        <div class="match-row">
+          <div class="teams">${escapeHTML(x.homeName)}<br>${escapeHTML(x.awayName)}</div>
+          <div class="score-value ${x.live?'live':''}">${x.homeScore === null ? '—' : escapeHTML(x.homeScore)}</div>
+          <div class="score-value ${x.live?'live':''}">${x.awayScore === null ? '—' : escapeHTML(x.awayScore)}</div>
+          <div class="score-value status ${x.live?'live':''}">${escapeHTML(x.status)}</div>
+        </div>
+      </article>`;
+  }).join('');
 }
-
-
-function updatePotentialReturn(){
-
-    const stake =
-        parseFloat(
-            document.getElementById(
-                "stakeInput"
-            ).value
-        )||0;
-
-
-    let total=1;
-
-    selectedBets.forEach(
-        bet=>{
-            total*=bet.odd;
-        }
-    );
-
-
-    const payoutText = "KES " + (stake*total).toFixed(2);
-
-    document.getElementById(
-        "potentialReturn"
-    ).textContent = payoutText;
-
-    const barPayout = document.getElementById("barPayout");
-    if (barPayout) barPayout.textContent = payoutText;
-
+function escapeHTML(value) {
+  return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
-
-
-document.addEventListener(
-    "input",
-    event=>{
-
-        if(
-            event.target.id==="stakeInput"
-        ){
-            updatePotentialReturn();
-        }
-
-    }
-);
-
-
-/* =========================================================
-   STORAGE
-========================================================= */
-
-function saveBets(){
-
-    localStorage.setItem(
-        "joskev_selected_bets",
-        JSON.stringify(selectedBets)
-    );
-
-}
-
-
-function restoreBets(){
-
-    try{
-
-        const saved =
-            localStorage.getItem(
-                "joskev_selected_bets"
-            );
-
-        if(!saved)return;
-
-        const parsed =
-            JSON.parse(saved);
-
-        if(!Array.isArray(parsed))return;
-
-        selectedBets=parsed;
-
-
-        selectedBets.forEach(
-            bet=>{
-
-                const match =
-                    document.querySelector(
-                        `[data-match-id="${bet.matchId}"]`
-                    );
-
-                if(!match)return;
-
-
-                match
-                    .querySelectorAll(".odd")
-                    .forEach(button=>{
-
-                        if(
-                            button.dataset.selection===
-                            bet.selection
-                        ){
-
-                            button.classList.add(
-                                "selected"
-                            );
-
-                        }
-
-                    });
-
-            }
-        );
-
-
-        renderBetSlip();
-
-    }catch(error){
-
-        console.warn(
-            "Bet restore error:",
-            error
-        );
-
-    }
-
-}
-
-
-/* =========================================================
-   CLEAR BETS
-========================================================= */
-
-function clearBets(){
-
-    selectedBets=[];
-
-    localStorage.removeItem(
-        "joskev_selected_bets"
-    );
-
-
-    document
-        .querySelectorAll(".odd")
-        .forEach(button=>{
-            button.classList.remove(
-                "selected"
-            );
-        });
-
-
-    renderBetSlip();
-
-}
-
-
-/* =========================================================
-   CONTINUE
-========================================================= */
-
-function continueBet(){
-
-    if(selectedBets.length===0){
-
-        showInfo(
-            "Bet Slip",
-            "Select at least one soccer market first."
-        );
-
-        return;
-
-    }
-
-
-    showInfo(
-        "Bet Slip",
-        "Your selections are ready. In a production system, the backend must validate the current odds, wallet balance and match status before accepting a bet."
-    );
-
-}
-
-
-/* =========================================================
-   BET SLIP
-========================================================= */
-
-function openBetSlip(){
-
-    renderBetSlip();
-
-    document
-        .getElementById(
-            "betSlipOverlay"
-        )
-        .classList.add("show");
-
-}
-
-
-function closeBetSlip(){
-
-    document
-        .getElementById(
-            "betSlipOverlay"
-        )
-        .classList.remove("show");
-
-}
-
-
-function closeBetSlipOutside(event){
-
-    if(
-        event.target.id==="betSlipOverlay"
-    ){
-        closeBetSlip();
-    }
-
-}
-
-
-/* =========================================================
-   MENU
-========================================================= */
-
-function openMenu(){
-
-    document
-        .getElementById(
-            "menuOverlay"
-        )
-        .classList.add("show");
-
-}
-
-
-function closeMenu(){
-
-    document
-        .getElementById(
-            "menuOverlay"
-        )
-        .classList.remove("show");
-
-}
-
-
-function closeMenuOutside(event){
-
-    if(
-        event.target.id==="menuOverlay"
-    ){
-        closeMenu();
-    }
-
-}
-
-
-/* =========================================================
-   INFO MODAL
-========================================================= */
-
-function showInfo(title,text){
-
-    document.getElementById(
-        "modalTitle"
-    ).textContent=title;
-
-
-    document.getElementById(
-        "modalText"
-    ).textContent =
-        text ||
-        "JOSKEV BETS information.";
-
-
-    document
-        .getElementById(
-            "infoModal"
-        )
-        .classList.add("show");
-
-}
-
-
-function closeInfo(){
-
-    document
-        .getElementById(
-            "infoModal"
-        )
-        .classList.remove("show");
-
-}
-
-
-function closeInfoOutside(event){
-
-    if(
-        event.target.id==="infoModal"
-    ){
-        closeInfo();
-    }
-
-}
-
-
-/* =========================================================
-   ESC
-========================================================= */
-
-document.addEventListener(
-    "keydown",
-    event=>{
-
-        if(event.key==="Escape"){
-
-            closeMenu();
-            closeInfo();
-            closeBetSlip();
-
-        }
-
-    }
-);
-
-
-/* =========================================================
-   HTML ESCAPE
-========================================================= */
-
-function escapeHTML(value){
-
-    return String(value)
-        .replace(/&/g,"&amp;")
-        .replace(/</g,"&lt;")
-        .replace(/>/g,"&gt;")
-        .replace(/"/g,"&quot;")
-        .replace(/'/g,"&#039;");
-
-}
-
-
-/* =========================================================
-   START
-========================================================= */
-
-document.addEventListener(
-    "DOMContentLoaded",
-    ()=>{
-
-        initializeApp();
-
-        restoreBets();
-
-    }
-);
-
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+document.addEventListener('DOMContentLoaded', initializeApp);
 </script>
-
 </body>
 </html>

@@ -1,206 +1,286 @@
+
 'use strict';
 
-const http = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
-const { URL } = require('node:url');
-
-const PORT = Number(process.env.PORT || 3000);
+const http = require('http');
+const https = require('https');
+const PORT = process.env.PORT || 10000;
 const API_KEY = process.env.API_SPORTS_KEY;
-const ROOT = __dirname;
-const CACHE_TTL_MS = 60 * 1000;
+
+const ALLOWED_ORIGIN = 'https://joskevbets.github.io';
+const CACHE_DURATION = 60 * 1000;
+
 const cache = new Map();
 
-// API-Sports hosts and read-only fixture endpoints.
-const PROVIDERS = {
-  football:    { host: 'v3.football.api-sports.io', endpoint: '/fixtures' },
-  basketball:  { host: 'v1.basketball.api-sports.io', endpoint: '/games' },
-  nba:         { host: 'v1.basketball.api-sports.io', endpoint: '/games' },
-  baseball:    { host: 'v1.baseball.api-sports.io', endpoint: '/games' },
-  formula1:    { host: 'v1.formula-1.api-sports.io', endpoint: '/races' },
-  handball:    { host: 'v1.handball.api-sports.io', endpoint: '/games' },
-  hockey:      { host: 'v1.hockey.api-sports.io', endpoint: '/games' },
-  mma:         { host: 'v1.mma.api-sports.io', endpoint: '/fights' },
-  nfl:         { host: 'v1.american-football.api-sports.io', endpoint: '/games' },
-  rugby:       { host: 'v1.rugby.api-sports.io', endpoint: '/games' },
-  volleyball:  { host: 'v1.volleyball.api-sports.io', endpoint: '/games' },
-  afl:         { host: 'v1.afl.api-sports.io', endpoint: '/games' }
+const SPORTS = {
+    football: {
+        host: 'v3.football.api-sports.io',
+        path: '/fixtures'
+    },
+    basketball: {
+        host: 'v1.basketball.api-sports.io',
+        path: '/games'
+    },
+    baseball: {
+        host: 'v1.baseball.api-sports.io',
+        path: '/games'
+    },
+    formula1: {
+        host: 'v1.formula-1.api-sports.io',
+        path: '/races'
+    },
+    handball: {
+        host: 'v1.handball.api-sports.io',
+        path: '/games'
+    },
+    hockey: {
+        host: 'v1.hockey.api-sports.io',
+        path: '/games'
+    },
+    mma: {
+        host: 'v1.mma.api-sports.io',
+        path: '/fights'
+    },
+    nfl: {
+        host: 'v1.american-football.api-sports.io',
+        path: '/games'
+    },
+    rugby: {
+        host: 'v1.rugby.api-sports.io',
+        path: '/games'
+    },
+    volleyball: {
+        host: 'v1.volleyball.api-sports.io',
+        path: '/games'
+    },
+    afl: {
+        host: 'v1.afl.api-sports.io',
+        path: '/games'
+    }
 };
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8'
-};
+function send(res, status, data, extraHeaders = {}) {
+    res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Accept',
+        ...extraHeaders
+    });
 
-function send(res, status, data, headers = {}) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    ...headers
-  });
-
-  res.end(JSON.stringify(data));
+    res.end(JSON.stringify(data));
 }
 
-function serveFile(req, res, pathname) {
-  const requested = pathname === '/' ? '/index.html' : pathname;
-  const file = path.resolve(ROOT, '.' + requested);
+function fetchApi(host, path) {
+    return new Promise((resolve, reject) => {
+        const options = {
+            hostname: host,
+            path,
+            method: 'GET',
+            headers: {
+                'x-apisports-key': API_KEY,
+                'Accept': 'application/json'
+            }
+        };
 
-  if (!file.startsWith(ROOT + path.sep)) {
-    return send(res, 403, { message: 'Forbidden' });
-  }
+        const request = https.request(options, response => {
+            let body = '';
 
-  fs.readFile(file, (err, bytes) => {
-    if (err) {
-      return send(res, 404, { message: 'Not found' });
-    }
+            response.setEncoding('utf8');
 
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-      'Cache-Control': 'no-cache'
+            response.on('data', chunk => {
+                body += chunk;
+            });
+
+            response.on('end', () => {
+                let parsed;
+
+                try {
+                    parsed = JSON.parse(body);
+                } catch {
+                    reject(new Error('Invalid response from sports provider'));
+                    return;
+                }
+
+                if (response.statusCode < 200 ||
+                    response.statusCode >= 300) {
+                    reject(new Error(
+                        parsed.message ||
+                        `Sports provider returned ${response.statusCode}`
+                    ));
+                    return;
+                }
+
+                if (parsed.errors &&
+                    Object.keys(parsed.errors).length > 0) {
+                    reject(new Error(JSON.stringify(parsed.errors)));
+                    return;
+                }
+
+                resolve(parsed);
+            });
+        });
+
+        request.setTimeout(20000, () => {
+            request.destroy(new Error('Sports API request timed out'));
+        });
+
+        request.on('error', reject);
+        request.end();
     });
-
-    res.end(bytes);
-  });
 }
 
-async function handleEvents(res, url, sport) {
-  const provider = PROVIDERS[sport];
+function serveStatic(req, res) {
+    if (req.url === '/' || req.url === '/index.html') {
+        res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8'
+        });
 
-  if (!provider) {
-    return send(res, 404, {
-      message: 'This sport is not configured.'
-    });
-  }
+        res.end(
+            '<h2>JOSKEV SPORTS API is running.</h2>' +
+            '<p>Frontend: https://joskevbets.github.io/</p>'
+        );
 
-  if (!API_KEY) {
-    return send(res, 503, {
-      message: 'API key is not configured on the server. Set API_SPORTS_KEY in your environment, then restart the server.'
-    });
-  }
-
-  const date = url.searchParams.get('date');
-
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return send(res, 400, {
-      message: 'A valid date=YYYY-MM-DD is required.'
-    });
-  }
-
-  const key = `${sport}:${date}`;
-  const force = url.searchParams.get('refresh') === '1';
-  const cached = cache.get(key);
-
-  if (!force && cached && Date.now() - cached.at < CACHE_TTL_MS) {
-    return send(res, 200, cached.data, {
-      'X-Data-Cache': 'HIT'
-    });
-  }
-
-  const apiUrl = new URL(
-    `https://${provider.host}${provider.endpoint}`
-  );
-
-  apiUrl.searchParams.set('date', date);
-  apiUrl.searchParams.set('timezone', 'Africa/Nairobi');
-
-  try {
-    const upstream = await fetch(apiUrl, {
-      headers: {
-        'x-apisports-key': API_KEY,
-        'Accept': 'application/json'
-      },
-      signal: AbortSignal.timeout(15000)
-    });
-
-    const raw = await upstream.json().catch(() => ({}));
-
-    if (!upstream.ok) {
-      const message = Array.isArray(raw.errors)
-        ? raw.errors.join('; ')
-        : (raw.message || `API-SPORTS returned HTTP ${upstream.status}`);
-
-      return send(res, upstream.status, {
-        message: message || 'The sports data provider rejected the request.',
-        provider: sport
-      });
+        return true;
     }
 
-    if (
-      raw.errors &&
-      (Array.isArray(raw.errors)
-        ? raw.errors.length
-        : Object.keys(raw.errors).length)
-    ) {
-      const errors = Array.isArray(raw.errors)
-        ? raw.errors.join('; ')
-        : JSON.stringify(raw.errors);
-
-      return send(res, 502, {
-        message: `API-SPORTS error: ${errors}`
-      });
-    }
-
-    cache.set(key, {
-      at: Date.now(),
-      data: raw
-    });
-
-    return send(res, 200, raw, {
-      'X-Data-Cache': 'MISS'
-    });
-
-  } catch (error) {
-    return send(res, 502, {
-      message: error.name === 'TimeoutError'
-        ? 'The API request timed out. Please try again.'
-        : 'Could not connect to API-SPORTS. Check the server internet connection.'
-    });
-  }
+    return false;
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(
-    req.url,
-    `http://${req.headers.host || 'localhost'}`
-  );
+async function handleRequest(req, res) {
+    const origin = req.headers.origin;
 
-  if (req.method !== 'GET') {
-    return send(res, 405, {
-      message: 'Only GET requests are supported.'
-    }, {
-      'Allow': 'GET'
+    if (origin && origin !== ALLOWED_ORIGIN) {
+        send(res, 403, { error: 'Origin not allowed' });
+        return;
+    }
+
+    if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+            'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+            'Access-Control-Allow-Methods': 'GET, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Accept',
+            'Access-Control-Max-Age': '86400'
+        });
+
+        res.end();
+        return;
+    }
+
+    if (req.method !== 'GET') {
+        send(res, 405, { error: 'Method not allowed' });
+        return;
+    }
+
+    const url = new URL(req.url, `http://${req.headers.host}`);
+
+    if (url.pathname === '/api/health') {
+        send(res, 200, {
+            ok: true,
+            apiKeyConfigured: Boolean(API_KEY),
+            sports: Object.keys(SPORTS)
+        });
+        return;
+    }
+
+    const match = url.pathname.match(
+        /^\/api\/sports\/([a-z0-9-]+)\/events$/
+    );
+
+    if (match) {
+        if (!API_KEY) {
+            send(res, 500, {
+                error: 'API_SPORTS_KEY is not configured on Render'
+            });
+            return;
+        }
+
+        const sport = match[1].toLowerCase();
+        const config = SPORTS[sport];
+
+        if (!config) {
+            send(res, 404, {
+                error: 'Unsupported sport',
+                availableSports: Object.keys(SPORTS)
+            });
+            return;
+        }
+
+        const date = url.searchParams.get('date') ||
+            new Date().toISOString().slice(0, 10);
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            send(res, 400, { error: 'Date must be YYYY-MM-DD' });
+            return;
+        }
+
+        const cacheKey = `${sport}:${date}`;
+        const force = url.searchParams.get('refresh') === '1';
+
+        const cached = cache.get(cacheKey);
+
+        if (!force && cached &&
+            Date.now() - cached.time < CACHE_DURATION) {
+            send(res, 200, cached.data);
+            return;
+        }
+
+        try {
+            const query = new URLSearchParams({ date });
+
+            const apiPath = `${config.path}?${query.toString()}`;
+
+            const providerData = await fetchApi(
+                config.host,
+                apiPath
+            );
+
+            const events = Array.isArray(providerData.response)
+                ? providerData.response
+                : [];
+
+            const result = {
+                success: true,
+                sport,
+                date,
+                count: events.length,
+                events,
+                updatedAt: new Date().toISOString()
+            };
+
+            cache.set(cacheKey, {
+                time: Date.now(),
+                data: result
+            });
+
+            send(res, 200, result);
+        } catch (error) {
+            console.error(`API error (${sport}):`, error.message);
+
+            send(res, 502, {
+                error: 'Unable to retrieve sports data',
+                details: error.message,
+                sport,
+                date
+            });
+        }
+
+        return;
+    }
+
+    if (serveStatic(req, res)) return;
+
+    send(res, 404, { error: 'Route not found' });
+}
+
+const server = http.createServer((req, res) => {
+    handleRequest(req, res).catch(error => {
+        console.error('Server error:', error);
+        send(res, 500, { error: 'Internal server error' });
     });
-  }
-
-  if (url.pathname === '/api/health') {
-    return send(res, 200, {
-      ok: true,
-      apiKeyConfigured: Boolean(API_KEY)
-    });
-  }
-
-  const match = url.pathname.match(
-    /^\/api\/sports\/([a-z0-9-]+)\/events$/
-  );
-
-  if (match) {
-    return handleEvents(res, url, match[1]);
-  }
-
-  return serveFile(req, res, decodeURIComponent(url.pathname));
 });
 
-server.listen(PORT, () => {
-  console.log(
-    `JOSKEV SPORTS running at http://localhost:${PORT}`
-  );
-
-  if (!API_KEY) {
-    console.warn(
-      'API_SPORTS_KEY is not set. Add it to your environment before loading matches.'
-    );
-  }
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`JOSKEV SPORTS API running on port ${PORT}`);
+    console.log(`API key configured: ${Boolean(API_KEY)}`);
 });
