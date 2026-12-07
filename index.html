@@ -423,14 +423,14 @@ a{color:inherit;text-decoration:none}
                 <div>Basketball</div>
             </button>
 
-            <button class="sport" data-sport="baseball" aria-pressed="false" onclick="changeSport('baseball')">
-                <div class="sport-icon"><i class="fa-solid fa-baseball" style="font-size:25px"></i></div>
-                <div>Baseball</div>
+            <button class="sport" data-sport="cricket" aria-pressed="false" onclick="changeSport('cricket')">
+                <div class="sport-icon"><i class="fa-solid fa-baseball-bat-ball" style="font-size:25px"></i></div>
+                <div>Cricket</div>
             </button>
 
-            <button class="sport" data-sport="formula1" aria-pressed="false" onclick="changeSport('formula1')">
-                <div class="sport-icon"><i class="fa-solid fa-flag-checkered" style="font-size:25px"></i></div>
-                <div>Formula 1</div>
+            <button class="sport" data-sport="tennis" aria-pressed="false" onclick="changeSport('tennis')">
+                <div class="sport-icon"><i class="fa-solid fa-table-tennis-paddle-ball" style="font-size:25px"></i></div>
+                <div>Tennis</div>
             </button>
 
             <button class="sport" data-sport="hockey" aria-pressed="false" onclick="changeSport('hockey')">
@@ -482,7 +482,7 @@ a{color:inherit;text-decoration:none}
             </div>
 
             <div id="dataMessage" class="refresh-note">
-                Sports information is provided by API-SPORTS.
+                Sports data by <a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.
             </div>
 
         </section>
@@ -527,8 +527,8 @@ a{color:inherit;text-decoration:none}
 
             <button class="side-link" onclick="changeSport('football');closeMenu()"><i class="fa-solid fa-futbol"></i> Soccer</button>
             <button class="side-link" onclick="changeSport('basketball');closeMenu()"><i class="fa-solid fa-basketball"></i> Basketball</button>
-            <button class="side-link" onclick="changeSport('baseball');closeMenu()"><i class="fa-solid fa-baseball"></i> Baseball</button>
-            <button class="side-link" onclick="changeSport('formula1');closeMenu()"><i class="fa-solid fa-flag-checkered"></i> Formula 1</button>
+            <button class="side-link" onclick="changeSport('cricket');closeMenu()"><i class="fa-solid fa-baseball-bat-ball"></i> Cricket</button>
+            <button class="side-link" onclick="changeSport('tennis');closeMenu()"><i class="fa-solid fa-table-tennis-paddle-ball"></i> Tennis</button>
             <button class="side-link" onclick="changeSport('handball');closeMenu()"><i class="fa-solid fa-hand"></i> Handball</button>
             <button class="side-link" onclick="changeSport('hockey');closeMenu()"><i class="fa-solid fa-hockey-puck"></i> Hockey</button>
             <button class="side-link" onclick="changeSport('mma');closeMenu()"><i class="fa-solid fa-hand-fist"></i> MMA</button>
@@ -763,6 +763,7 @@ function searchMatches() {
 /* EXTRACT EVENTS */
 
 function extractEvents(data) {
+    if (Array.isArray(data?.matches)) return data.matches;
     if (Array.isArray(data?.events)) return data.events;
     if (Array.isArray(data?.response)) return data.response;
     if (Array.isArray(data?.data?.events)) return data.data.events;
@@ -781,20 +782,28 @@ async function refreshMatches(force) {
 
     if (!container) return;
 
+    const supportedSports = ["football", "basketball", "cricket", "tennis"];
+
+    if (!supportedSports.includes(currentSport)) {
+        if (requestController) requestController.abort();
+        allEvents = [];
+        container.innerHTML = `
+            <div class="data-message">
+                SportScore currently provides football, basketball, cricket and tennis.\n                This sport is not available from the connected provider yet.
+            </div>`;
+        if (note) note.innerHTML = 'Sports data by <a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.';
+        return;
+    }
+
     if (requestController) requestController.abort();
 
     requestController = new AbortController();
     const thisRequest = ++requestNumber;
-
     container.innerHTML = '<div class="data-message">Loading fixtures…</div>';
 
-    const date = dateString(currentDate);
-
     const url =
-        `${SPORTS_API_BASE}/api/sports/` +
-        `${encodeURIComponent(currentSport)}/events` +
-        `?date=${encodeURIComponent(date)}` +
-        (force ? "&refresh=1" : "");
+        `${SPORTS_API_BASE}/api/sportscore/matches` +
+        `?sport=${encodeURIComponent(currentSport)}&limit=50`;
 
     try {
         const response = await fetch(url, {
@@ -815,24 +824,8 @@ async function refreshMatches(force) {
         }
 
         if (!response.ok) {
-            const detail = data.message || data.error || data.errors ||
-                `Request failed (${response.status})`;
-
-            throw new Error(
-                typeof detail === "string" ? detail : JSON.stringify(detail)
-            );
-        }
-
-        if (
-            data.errors &&
-            !Array.isArray(data.events) &&
-            !Array.isArray(data.response)
-        ) {
-            throw new Error(
-                typeof data.errors === "string"
-                    ? data.errors
-                    : JSON.stringify(data.errors)
-            );
+            const detail = data.details || data.error || `Request failed (${response.status})`;
+            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
         }
 
         if (thisRequest !== requestNumber) return;
@@ -841,29 +834,25 @@ async function refreshMatches(force) {
         renderEvents();
 
         if (note) {
-            note.textContent =
-                `Showing ${currentSport.toUpperCase()} · ${date} · ` +
-                `${allEvents.length} events · Updated ` +
-                new Date().toLocaleTimeString("en-GB", {
-                    timeZone: TIME_ZONE
-                });
+            const updated = data.updated ? new Date(data.updated) : new Date();
+            note.innerHTML =
+                `Showing ${currentSport.toUpperCase()} · ${allEvents.length} matches · Updated ` +
+                `${updated.toLocaleTimeString("en-GB", {timeZone: TIME_ZONE})} · ` +
+                '<a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>';
         }
 
     } catch (error) {
         if (error.name === "AbortError") return;
         if (thisRequest !== requestNumber) return;
 
-        console.error("Sports API error:", error);
-
+        console.error("SportScore API error:", error);
         container.innerHTML = `
             <div class="data-message">
                 ${escapeHTML(error.message)}
                 <br><br>
-                Check the Render sports server, API key and CORS settings.
-            </div>
-        `;
-
-        if (note) note.textContent = "Live data is currently unavailable.";
+                SportScore could not load the matches. Please refresh and try again.
+            </div>`;
+        if (note) note.innerHTML = 'Sports data by <a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.';
     }
 }
 
@@ -871,124 +860,38 @@ async function refreshMatches(force) {
 /* CONVERT API EVENT INTO DISPLAY DATA */
 
 function getEventInfo(item) {
-    const fixture = item.fixture || item.game || item.race || item.fight || item;
-    const teams = item.teams || item.competitors || {};
+    const homeName = typeof item.home === "string" ? item.home : (item.home?.name || "Home");
+    const awayName = typeof item.away === "string" ? item.away : (item.away?.name || "Away");
+    const statusRaw = String(item.status || item.status_text || "scheduled").toLowerCase();
+    const dateValue = item.time || item.date || item.start_time || "";
+    const date = dateValue ? new Date(dateValue) : null;
 
-    const home =
-        teams.home || teams.homeTeam || item.home ||
-        item.competitor1 || {};
+    const live = /live|in.?play|in.?progress|1st half|2nd half|playing/.test(statusRaw);
+    const finished = /finished|ended|complete|final/.test(statusRaw);
+    const cancelled = /cancel|postpon|abandon|suspend/.test(statusRaw);
 
-    const away =
-        teams.away || teams.awayTeam || item.away ||
-        item.competitor2 || {};
+    let status = live
+        ? (item.live_minute ? `${item.live_minute}'` : "LIVE")
+        : finished ? "FT" : cancelled ? statusRaw.toUpperCase() : "NS";
 
-    const scores = item.goals || item.scores || item.score || {};
-    const statusObj = fixture.status || item.status || {};
-
-    const short = String(
-        statusObj.short ||
-        statusObj.code ||
-        statusObj.type ||
-        (typeof statusObj === "string" ? statusObj : "")
-    ).toUpperCase();
-
-    const dateValue =
-        fixture.date || item.date || item.start || item.timestamp || "";
-
-    let date = null;
-
-    if (dateValue) {
-        date = new Date(
-            typeof dateValue === "number" && dateValue < 100000000000
-                ? dateValue * 1000
-                : dateValue
-        );
-    }
-
-    const homeName =
-        home.name || home.nickname || item.home_name ||
-        item.competitor1_name ||
-        (currentSport === "formula1" ? item.circuit?.name : "") ||
-        "Home";
-
-    const awayName =
-        away.name || away.nickname || item.away_name ||
-        item.competitor2_name ||
-        (currentSport === "formula1" ? item.competition?.name : "") ||
-        "Away";
-
-    let homeScore =
-        scores.home ?? scores.homeTeam ?? scores.home_score ??
-        item.home_score ?? null;
-
-    let awayScore =
-        scores.away ?? scores.awayTeam ?? scores.away_score ??
-        item.away_score ?? null;
-
-    if (typeof homeScore === "object" && homeScore !== null) {
-        homeScore = homeScore.total ?? homeScore.points ?? homeScore.current ?? null;
-    }
-
-    if (typeof awayScore === "object" && awayScore !== null) {
-        awayScore = awayScore.total ?? awayScore.points ?? awayScore.current ?? null;
-    }
-
-    const elapsed = statusObj.elapsed ?? statusObj.timer ?? "";
-
-    const liveStatuses = [
-        "1H","2H","HT","ET","P","LIVE","INPLAY","Q1","Q2",
-        "Q3","Q4","BT","INT","3Q","4Q","OT","SO","IN PROGRESS"
-    ];
-
-    const finishedStatuses = [
-        "FT","AET","PEN","ENDED","FINISHED","FINAL",
-        "FINAL/OT","FINAL/SO","COMPLETED"
-    ];
-
-    const cancelledStatuses = [
-        "CANC","CANCELLED","PST","POSTPONED","ABD",
-        "ABANDONED","SUSP","SUSPENDED","AWD","WO"
-    ];
-
-    const live = liveStatuses.includes(short) || /LIVE|IN.?PLAY/.test(short);
-    const finished = finishedStatuses.includes(short);
-    const cancelled = cancelledStatuses.includes(short);
-
-    let status;
-
-    if (live) status = elapsed ? `${elapsed}'` : "LIVE";
-    else if (finished) status = "FT";
-    else if (cancelled) status = short;
-    else status = short || "SCHEDULED";
-
-    const leagueObj = item.league || item.competition || item.tournament || {};
-    const country = leagueObj.country || leagueObj.area || "";
-    const leagueName = leagueObj.name || leagueObj.stage || currentSport.toUpperCase();
-
+    const country = item.country || "";
+    const leagueName = item.competition || item.league || currentSport.toUpperCase();
     const league = [country, leagueName].filter(Boolean).join(" • ");
 
     let time = "Schedule TBA";
-
     if (date && !Number.isNaN(date.getTime())) {
-        time =
-            date.toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                timeZone: TIME_ZONE
-            }) +
-            ", " +
-            date.toLocaleTimeString("en-GB", {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: TIME_ZONE
-            });
+        time = date.toLocaleDateString("en-GB", {
+            day: "2-digit", month: "2-digit", timeZone: TIME_ZONE
+        }) + ", " + date.toLocaleTimeString("en-GB", {
+            hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE
+        });
     }
 
     return {
         homeName,
         awayName,
-        homeScore,
-        awayScore,
+        homeScore: item.home_score ?? null,
+        awayScore: item.away_score ?? null,
         status,
         live,
         finished,
@@ -998,13 +901,15 @@ function getEventInfo(item) {
         leagueName,
         time,
         date,
-
-        // IDs required by the match-details endpoint
-        fixtureId: fixture.id || item.id || null,
-        homeId: home.id || null,
-        awayId: away.id || null,
-        leagueId: leagueObj.id || null,
-        season: leagueObj.season || null
+        fixtureId: null,
+        homeId: null,
+        awayId: null,
+        leagueId: null,
+        season: null,
+        homeLogo: item.home_logo || "",
+        awayLogo: item.away_logo || "",
+        matchUrl: item.url || "",
+        matchSlug: item.url ? item.url.split("/").filter(Boolean).pop() : ""
     };
 }
 
@@ -1105,11 +1010,11 @@ function renderEvents() {
         const hasNotStarted = hasValidDate && x.date.getTime() > now;
         const isScheduled = upcomingStatuses.includes(status);
 
-        if (currentCategory === "upcoming" || currentCategory === "all") {
-            return hasNotStarted && isScheduled &&
-                !x.live && !x.finished && !x.cancelled;
+        if (currentCategory === "all") return !x.cancelled;
+        if (currentCategory === "upcoming") {
+            return !x.live && !x.finished && !x.cancelled &&
+                (hasNotStarted || isScheduled);
         }
-
         if (currentCategory === "live") return x.live;
         if (currentCategory === "finished") return x.finished;
 
@@ -1205,14 +1110,6 @@ function renderEvents() {
                     </div>
                 </div>
 
-                ${currentSport === "football" ? `
-                    <button class="match-details-button"
-                        onclick="openMatchDetails(${row.index})">
-                        <i class="fa-solid fa-chart-simple"></i>
-                        Match details
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </button>
-                ` : ""}
             </article>
         `;
     }).join("");
