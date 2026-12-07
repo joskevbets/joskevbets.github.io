@@ -1407,44 +1407,65 @@ function getEventInfo(item) {
 
 function getLeaguePriority(league) {
 
-    const value = String(league || "").toLowerCase();
+    const parts = String(league || "").split("•");
+    const name = (parts[parts.length - 1] || "")
+        .trim()
+        .toLowerCase();
 
-    const priorities = [
-
-        // Major international competitions
-        /fifa world cup/,
-        /uefa european championship|euro 2028|euro 2024/,
-        /africa cup of nations|afcon/,
-        /copa america/,
-
-        // European club competitions
-        /uefa champions league/,
-        /uefa europa league/,
-        /uefa conference league/,
-
-        // Major domestic leagues
-        /premier league/,
-        /la liga|primera división|primera division/,
-        /serie a/,
-        /bundesliga/,
-        /ligue 1/,
-
-        // Other major competitions
-        /copa libertadores/,
-        /afc champions league/,
-        /fa cup/,
-        /efl cup|league cup/,
-        /eredivisie/,
-        /primeira liga/,
-        /championship/,
-        /serie b/
-
+    // Major international competitions
+    const majorInternational = [
+        "fifa world cup",
+        "uefa european championship",
+        "africa cup of nations",
+        "copa america"
     ];
 
-    const index = priorities.findIndex(pattern => pattern.test(value));
+    // Major European club competitions
+    const majorEuropean = [
+        "uefa champions league",
+        "uefa europa league",
+        "uefa conference league"
+    ];
 
-    return index === -1 ? 100 : index;
+    // Major domestic leagues
+    const majorDomestic = [
+        "premier league",
+        "la liga",
+        "primera división",
+        "primera division",
+        "serie a",
+        "bundesliga",
+        "ligue 1"
+    ];
 
+    // Other recognised major competitions
+    const otherMajor = [
+        "copa libertadores",
+        "afc champions league elite",
+        "afc champions league",
+        "fa cup",
+        "eredivisie",
+        "primeira liga",
+        "portuguese primeira liga"
+    ];
+
+    if (majorInternational.includes(name)) return 1;
+
+    if (majorEuropean.includes(name)) return 2;
+
+    if (majorDomestic.includes(name)) return 3;
+
+    if (otherMajor.includes(name)) return 4;
+
+    // Youth, reserve and development competitions go later.
+    if (
+        /\bu\d{2}\b|\byouth\b|\breserve\b|\bjunior\b|\bjong\b/i.test(name)
+    ) {
+        return 90;
+    }
+
+    // All other competitions appear after the major leagues.
+    return 50;
 }
 
 
