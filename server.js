@@ -21,16 +21,8 @@ const SPORTScore_ALLOWED_SPORTS = new Set([
 ]);
 
 const SPORTScore_ENDPOINTS = new Set([
-    'matches',
-    'match',
-    'team',
-    'standings',
-    'topscorers',
-    'player',
-    'leaders',
-    'team-leaders',
-    'bracket',
-    'tracker'
+    'matches', 'fixtures', 'match', 'team', 'standings', 'topscorers',
+    'player', 'leaders', 'team-leaders', 'bracket', 'tracker'
 ]);
 
 function send(res, status, data) {
@@ -110,27 +102,51 @@ async function handleSportScore(url, res, endpoint) {
     if (!SPORTScore_ALLOWED_SPORTS.has(sport)) {
         send(res, 400, {
             success: false,
-            error: 'SportScore currently supports football, basketball, cricket and tennis.',
+            error: 'SportScore supports football, basketball, cricket and tennis.',
             supportedSports: Array.from(SPORTScore_ALLOWED_SPORTS)
         });
         return;
     }
 
-    const params = new URLSearchParams({
-        sport,
-        src: 'joskevbets.github.io'
-    });
+    const params = new URLSearchParams({ sport });
+
+    if (endpoint !== 'fixtures') {
+        params.set('src', 'joskevbets.github.io');
+    }
 
     const allowedParams = [
-    'id', 'slug', 'limit', 'stat',
-    'date', 'status', 'competition', 'team'
-];
+        'id', 'slug', 'limit', 'stat',
+        'date', 'status', 'competition', 'team'
+    ];
 
     for (const name of allowedParams) {
         const value = url.searchParams.get(name);
-
         if (value !== null && value !== '') {
             params.set(name, value);
+        }
+    }
+
+    if (endpoint === 'fixtures') {
+        if (!params.has('date')) {
+            params.set('date', new Date().toISOString().slice(0, 10));
+        }
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(params.get('date'))) {
+            send(res, 400, {
+                success: false,
+                error: 'date must use YYYY-MM-DD format'
+            });
+            return;
+        }
+
+        const status = params.get('status');
+
+        if (status && !['live', 'finished', 'upcoming'].includes(status)) {
+            send(res, 400, {
+                success: false,
+                error: 'status must be live, finished or upcoming'
+            });
+            return;
         }
     }
 
@@ -140,11 +156,12 @@ async function handleSportScore(url, res, endpoint) {
 
     if (params.has('limit')) {
         const limit = Number(params.get('limit'));
+        const maximum = endpoint === 'fixtures' ? 500 : 50;
 
-        if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        if (!Number.isInteger(limit) || limit < 1 || limit > maximum) {
             send(res, 400, {
                 success: false,
-                error: 'limit must be an integer from 1 to 50'
+                error: `limit must be an integer from 1 to ${maximum}`
             });
             return;
         }
@@ -159,15 +176,8 @@ async function handleSportScore(url, res, endpoint) {
     }
 
     if (
-        [
-            'team',
-            'standings',
-            'topscorers',
-            'player',
-            'leaders',
-            'team-leaders',
-            'bracket'
-        ].includes(endpoint) &&
+        ['team', 'standings', 'topscorers', 'player',
+         'leaders', 'team-leaders', 'bracket'].includes(endpoint) &&
         !params.has('slug')
     ) {
         send(res, 400, {
@@ -200,11 +210,11 @@ async function handleSportScore(url, res, endpoint) {
     }
 
     try {
-       const sportScorePath = endpoint === 'fixtures'
-    ? `/api/v1/fixtures/?${params.toString()}`
-    : `/api/widget/${endpoint}/?${params.toString()}`;
+        const providerPath = endpoint === 'fixtures'
+            ? `/api/v1/fixtures/?${params.toString()}`
+            : `/api/widget/${endpoint}/?${params.toString()}`;
 
-const data = await fetchSportScore(sportScorePath);
+        const data = await fetchSportScore(providerPath);
 
         SPORTScore_CACHE.set(cacheKey, {
             time: Date.now(),
@@ -231,6 +241,7 @@ const data = await fetchSportScore(sportScorePath);
         });
     }
 }
+
 
 function serveStatic(req, res) {
     if (req.url === '/' || req.url === '/index.html') {
