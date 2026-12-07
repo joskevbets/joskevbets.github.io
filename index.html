@@ -1049,88 +1049,100 @@ function sortEventsByPriority(events) {
 
 /* RENDER FIXTURES */
 
+
 function renderEvents() {
     const container = document.getElementById("matchesContainer");
     if (!container) return;
 
-    const now = Date.now();
+    function isDefinitelyFinished(item, info) {
+        const rawStatuses = [
+            item?.status,
+            item?.status_text,
+            item?.status_code,
+            item?.status_short,
+            item?.status_long,
+            item?.fixture?.status?.short,
+            item?.fixture?.status?.long,
+            item?.state,
+            info?.status
+        ];
 
-    const events = allEvents.map((item, index) => ({
-        item,
-        index,
-        info: getEventInfo(item)
-    }));
-function isDefinitelyFinished(item, info) {
-    const rawStatuses = [
-        item?.status,
-        item?.status_text,
-        item?.status_code,
-        item?.status_short,
-        item?.status_long,
-        item?.fixture?.status?.short,
-        item?.fixture?.status?.long,
-        item?.state,
-        info?.status
-    ];
+        const statusText = rawStatuses
+            .filter(value => value !== null && value !== undefined)
+            .map(value => {
+                if (typeof value === "object") {
+                    return [
+                        value.short,
+                        value.long,
+                        value.name,
+                        value.description
+                    ].filter(Boolean).join(" ");
+                }
+                return String(value);
+            })
+            .join(" ")
+            .toLowerCase();
 
-    const statusText = rawStatuses
-        .filter(value => value !== null && value !== undefined)
-        .map(value => typeof value === "object"
-            ? JSON.stringify(value)
-            : String(value))
-        .join(" ")
-        .toLowerCase();
+        return info.finished ||
+            /\b(ft|finished|full[\s_-]*time|ended|completed|complete|final|aet|pen|after[\s_-]*extra[\s_-]*time|after[\s_-]*penalties)\b/i.test(statusText);
+    }
 
-    return info.finished ||
-        /\b(ft|finished|full time|ended|completed|complete|aet|after extra time|after penalties|penalties)\b/i.test(statusText);
-}
-    const upcomingStatuses = [
-        "NS", "NOT STARTED", "SCHEDULED", "TBD", "TIMED",
-        "UPCOMING", "NOTSTARTED", "NOT_STARTED"
-    ];
+    const events = allEvents.map((item, index) => {
+        const info = getEventInfo(item);
 
-    function isUpcomingMatch(info) {
-    if (info.finished || info.live || info.cancelled) return false;
+        return {
+            item,
+            index,
+            info,
+            definitelyFinished: isDefinitelyFinished(item, info)
+        };
+    });
 
-    const matchTime = new Date(info.date || info.time).getTime();
+    function isUpcomingMatch(info, definitelyFinished) {
+        if (definitelyFinished || info.live || info.cancelled) {
+            return false;
+        }
 
-    // Never show an old fixture as upcoming.
-    if (!Number.isNaN(matchTime) && matchTime <= Date.now()) {
+        const matchTime = info.date instanceof Date
+            ? info.date.getTime()
+            : NaN;
+
+        if (!Number.isNaN(matchTime) && matchTime <= Date.now()) {
+            return false;
+        }
+
+        return (
+            !Number.isNaN(matchTime) ||
+            ["NS", "NOT STARTED", "SCHEDULED", "TBD",
+             "TIMED", "UPCOMING", "NOTSTARTED", "NOT_STARTED"]
+                .includes(String(info.status || "").toUpperCase())
+        );
+    }
+
+    let filtered = events.filter(row => {
+        const x = row.info;
+        const finished = row.definitelyFinished;
+
+        if (currentCategory === "all") {
+            return !finished && !x.cancelled &&
+                (x.live || isUpcomingMatch(x, finished));
+        }
+
+        if (currentCategory === "upcoming") {
+            return isUpcomingMatch(x, finished);
+        }
+
+        if (currentCategory === "live") {
+            return x.live && !finished && !x.cancelled;
+        }
+
+        if (currentCategory === "finished") {
+            return finished && !x.cancelled;
+        }
+
         return false;
-    }
+    });
 
-    return (
-        !Number.isNaN(matchTime) ||
-        ["NS", "NOT STARTED", "SCHEDULED", "TBD",
-         "TIMED", "UPCOMING", "NOTSTARTED", "NOT_STARTED"].includes(
-            String(info.status || "").toUpperCase()
-        )
-    );
-}
-
-   let filtered = events.filter(row => {
-    const x = row.info;
-    const definitelyFinished = isDefinitelyFinished(row.item, x);
-
-    if (currentCategory === "all") {
-        return !definitelyFinished && !x.cancelled &&
-            (x.live || isUpcomingMatch(x));
-    }
-
-    if (currentCategory === "upcoming") {
-        return !definitelyFinished && isUpcomingMatch(x);
-    }
-
-    if (currentCategory === "live") {
-        return x.live && !definitelyFinished && !x.cancelled;
-    }
-
-    if (currentCategory === "finished") {
-        return definitelyFinished && !x.cancelled;
-    }
-
-    return false;
-});
 
     if (searchQuery) {
         filtered = filtered.filter(row => {
@@ -1176,7 +1188,7 @@ function isDefinitelyFinished(item, info) {
         lastLeague = x.league;
 
         const isLive = x.live;
-        const isFinished = x.finished;
+       const isFinished = row.definitelyFinished;
 
         let statusText = "NS";
         if (isLive) statusText = x.status;
@@ -1235,8 +1247,12 @@ function isDefinitelyFinished(item, info) {
     }).join("");
 
     if (currentSport === "football") {
-        loadOddsForMatches(filtered.filter(row => !row.info.finished && !row.info.cancelled));
-    }
+    loadOddsForMatches(
+        filtered.filter(row =>
+            !row.definitelyFinished && !row.info.cancelled
+        )
+    );
+}
 }
 
 
