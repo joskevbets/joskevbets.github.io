@@ -1060,7 +1060,30 @@ function renderEvents() {
         index,
         info: getEventInfo(item)
     }));
+function isDefinitelyFinished(item, info) {
+    const rawStatuses = [
+        item?.status,
+        item?.status_text,
+        item?.status_code,
+        item?.status_short,
+        item?.status_long,
+        item?.fixture?.status?.short,
+        item?.fixture?.status?.long,
+        item?.state,
+        info?.status
+    ];
 
+    const statusText = rawStatuses
+        .filter(value => value !== null && value !== undefined)
+        .map(value => typeof value === "object"
+            ? JSON.stringify(value)
+            : String(value))
+        .join(" ")
+        .toLowerCase();
+
+    return info.finished ||
+        /\b(ft|finished|full time|ended|completed|complete|aet|after extra time|after penalties|penalties)\b/i.test(statusText);
+}
     const upcomingStatuses = [
         "NS", "NOT STARTED", "SCHEDULED", "TBD", "TIMED",
         "UPCOMING", "NOTSTARTED", "NOT_STARTED"
@@ -1078,28 +1101,29 @@ function renderEvents() {
         return futureDate || upcomingStatuses.includes(status);
     }
 
-    let filtered = events.filter(row => {
-        const x = row.info;
+   let filtered = events.filter(row => {
+    const x = row.info;
+    const definitelyFinished = isDefinitelyFinished(row.item, x);
 
-        if (currentCategory === "all") {
-            return !x.finished && !x.cancelled &&
-                (x.live || isUpcomingMatch(x));
-        }
+    if (currentCategory === "all") {
+        return !definitelyFinished && !x.cancelled &&
+            (x.live || isUpcomingMatch(x));
+    }
 
-        if (currentCategory === "upcoming") {
-            return isUpcomingMatch(x);
-        }
+    if (currentCategory === "upcoming") {
+        return !definitelyFinished && isUpcomingMatch(x);
+    }
 
-        if (currentCategory === "live") {
-            return x.live && !x.finished && !x.cancelled;
-        }
+    if (currentCategory === "live") {
+        return x.live && !definitelyFinished && !x.cancelled;
+    }
 
-        if (currentCategory === "finished") {
-            return x.finished && !x.cancelled;
-        }
+    if (currentCategory === "finished") {
+        return definitelyFinished && !x.cancelled;
+    }
 
-        return false;
-    });
+    return false;
+});
 
     if (searchQuery) {
         filtered = filtered.filter(row => {
