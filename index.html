@@ -1560,201 +1560,606 @@ button.filter{cursor:pointer}
     </aside>
   </div>
 </div>
-
 <script>
 const SUPABASE_URL = "https://aiybmpxulqyyvvavwohe.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-94XU6RoLyPXjuEIbg20Kw_9bX-xiol";
+
+const SPORTS_API_BASE = "https://joskevbets-github-io.onrender.com";
+
 let supabaseClient = null;
-let currentSport = 'football';
-let currentCategory = 'all';
+let currentSport = "football";
+let currentCategory = "all";
 let currentDate = new Date();
 let allEvents = [];
 let refreshTimer = null;
-
-// GitHub Pages frontend -> Render sports API backend.
-const SPORTS_API_BASE = 'https://joskevbets-github-io.onrender.com';
+let requestController = null;
 
 async function initializeApp() {
-  try {
-    if (window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      const { data: { session }, error } = await supabaseClient.auth.getSession();
-      if (error) throw error;
-      updateHeaderAuthState(session);
-      supabaseClient.auth.onAuthStateChange((_event, newSession) => updateHeaderAuthState(newSession));
+    try {
+        if (window.supabase) {
+            supabaseClient = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+
+            const { data, error } =
+                await supabaseClient.auth.getSession();
+
+            if (error) throw error;
+
+            updateHeaderAuthState(data.session);
+
+            supabaseClient.auth.onAuthStateChange(
+                (_event, session) => {
+                    updateHeaderAuthState(session);
+                }
+            );
+        }
+    } catch (error) {
+        console.warn("Supabase authentication:", error);
     }
-  } catch (error) { console.warn('Supabase:', error); }
-  await refreshMatches(false);
-  clearInterval(refreshTimer);
-  refreshTimer = setInterval(() => refreshMatches(false), 30 * 60 * 1000);
+
+    await refreshMatches(false);
+
+    clearInterval(refreshTimer);
+
+    refreshTimer = setInterval(() => {
+        refreshMatches(false);
+    }, 60000);
 }
 
 function updateHeaderAuthState(session) {
-  const target = document.getElementById('headerAuthActions');
-  if (!target) return;
-  target.innerHTML = session && session.user
-    ? '<a class="auth-header-button" href="profile.html">Profile</a>'
-    : '<a class="auth-header-button" href="login.html">Login</a><a class="auth-header-button register" href="register.html">Register</a>';
+    const target = document.getElementById("headerAuthActions");
+
+    if (!target) return;
+
+    target.innerHTML = session && session.user
+        ? '<a class="auth-header-button" href="profile.html">Profile</a>'
+        : '<a class="auth-header-button" href="login.html">Login</a>' +
+          '<a class="auth-header-button register" href="register.html">Register</a>';
 }
-function openMenu() { document.getElementById('menuOverlay').classList.add('show'); }
-function closeMenu() { document.getElementById('menuOverlay').classList.remove('show'); }
-function closeMenuOutside(event) { if (event.target.id === 'menuOverlay') closeMenu(); }
+
+function openMenu() {
+    document.getElementById("menuOverlay").classList.add("show");
+}
+
+function closeMenu() {
+    document.getElementById("menuOverlay").classList.remove("show");
+}
+
+function closeMenuOutside(event) {
+    if (event.target.id === "menuOverlay") {
+        closeMenu();
+    }
+}
+
 function setCategory(element, category) {
-  document.querySelectorAll('.category-tab').forEach(tab => tab.classList.remove('active'));
-  element.classList.add('active');
-  currentCategory = category;
-  renderEvents();
-}
-function setCategoryByName(category, element) {
-  currentCategory = category;
-  document.querySelectorAll('.category-tab').forEach(tab => {
-    const label = tab.textContent.trim().toLowerCase();
-    tab.classList.toggle('active',
-      (category === 'all' && label === 'highlights') ||
-      (category === 'upcoming' && label === 'upcoming') ||
-      (category === 'live' && label === 'live') ||
-      (category === 'finished' && label === 'results'));
-  });
-  if (element) {
-    document.querySelectorAll('.bottom-item').forEach(item => item.classList.remove('active'));
-    element.classList.add('active');
-  }
-  renderEvents();
-}
-function setBottomTab(element) {
-  document.querySelectorAll('.bottom-item').forEach(item => item.classList.remove('active'));
-  element.classList.add('active');
-}
-function changeSport(sport, element) {
-  currentSport = sport;
-  document.querySelectorAll('.sports-navigation .sport').forEach(item => {
-    item.classList.toggle('active', item.dataset.sport === sport);
-    item.setAttribute('aria-pressed', item.dataset.sport === sport ? 'true' : 'false');
-  });
-  refreshMatches(false);
-}
-function dateString(date) {
-  const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
-  return `${y}-${m}-${d}`;
-}
-function changeDate(offset) {
-  currentDate.setDate(currentDate.getDate() + offset);
-  refreshMatches(false);
-}
-function setToday() { currentDate = new Date(); refreshMatches(false); }
-function searchMatches() {
-  const q = prompt('Search teams, leagues or events:');
-  if (q === null) return;
-  const query = q.trim().toLowerCase();
-  document.querySelectorAll('.match').forEach(card => {
-    card.style.display = !query || card.textContent.toLowerCase().includes(query) ? '' : 'none';
-  });
-}
-async function refreshMatches(force) {
-  const container = document.getElementById('matchesContainer');
-  const note = document.getElementById('dataMessage');
-  if (!container) return;
-  container.innerHTML = '<div class="data-message">Loading fixtures…</div>';
-  const date = dateString(currentDate);
-  try {
-    const url = `${SPORTS_API_BASE}/api/sports/${encodeURIComponent(currentSport)}/events?date=${encodeURIComponent(date)}${force ? '&refresh=1' : ''}`;
-    const response = await fetch(url, {
-      method: 'GET',
-      mode: 'cors',
-      cache: 'no-store',
-      headers: { 'Accept': 'application/json' }
+    document.querySelectorAll(".category-tab").forEach(tab => {
+        tab.classList.remove("active");
     });
-    const rawText = await response.text();
-    let data;
-    try { data = rawText ? JSON.parse(rawText) : {}; }
-    catch { throw new Error(`The sports server returned an invalid response (${response.status}).`); }
-    if (!response.ok) {
-      const detail = data.message || data.error || data.errors || `Request failed (${response.status})`;
-      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
-    }
 
-    // Accept both the Render wrapper format ({ events: [...] }) and the
-    // original API-SPORTS format ({ response: [...], results: n }).
-    const eventList =
-      (Array.isArray(data.events) && data.events) ||
-      (Array.isArray(data.response) && data.response) ||
-      (Array.isArray(data.results) && data.results) ||
-      (Array.isArray(data.data?.events) && data.data.events) ||
-      (Array.isArray(data.data?.response) && data.data.response) ||
-      [];
+    element.classList.add("active");
+    currentCategory = category;
 
-    if (data.errors && !Array.isArray(eventList)) {
-      throw new Error(typeof data.errors === 'string' ? data.errors : JSON.stringify(data.errors));
-    }
-
-    allEvents = eventList;
     renderEvents();
-    if (note) note.textContent = `Showing ${currentSport.toUpperCase()} · ${date} · refreshed ${new Date().toLocaleTimeString()}`;
-  } catch (error) {
-    container.innerHTML = `<div class="data-message">${escapeHTML(error.message)}<br><br>Check the Render sports server, its API key, and its CORS setting.</div>`;
-    if (note) note.textContent = 'Live data is currently unavailable.';
-  }
 }
+
+function setCategoryByName(category, element) {
+    currentCategory = category;
+
+    document.querySelectorAll(".category-tab").forEach(tab => {
+        const label = tab.textContent.trim().toLowerCase();
+
+        tab.classList.toggle(
+            "active",
+            (category === "all" && label === "highlights") ||
+            (category === "upcoming" && label === "upcoming") ||
+            (category === "live" && label === "live") ||
+            (category === "finished" && label === "results")
+        );
+    });
+
+    if (element) {
+        document.querySelectorAll(".bottom-item").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        element.classList.add("active");
+    }
+
+    renderEvents();
+}
+
+function setBottomTab(element) {
+    document.querySelectorAll(".bottom-item").forEach(item => {
+        item.classList.remove("active");
+    });
+
+    element.classList.add("active");
+    currentCategory = "all";
+
+    document.querySelectorAll(".category-tab").forEach(tab => {
+        tab.classList.toggle(
+            "active",
+            tab.textContent.trim().toLowerCase() === "highlights"
+        );
+    });
+
+    renderEvents();
+}
+
+function changeSport(sport) {
+    currentSport = sport;
+
+    document.querySelectorAll(".sports-navigation .sport").forEach(item => {
+        const active = item.dataset.sport === sport;
+
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    refreshMatches(false);
+}
+
+function dateString(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+}
+
+function changeDate(offset) {
+    currentDate.setDate(currentDate.getDate() + offset);
+    refreshMatches(false);
+}
+
+function setToday() {
+    currentDate = new Date();
+    refreshMatches(false);
+}
+
+function searchMatches() {
+    const q = prompt("Search teams, leagues or events:");
+
+    if (q === null) return;
+
+    const query = q.trim().toLowerCase();
+
+    document.querySelectorAll(".match").forEach(card => {
+        card.style.display =
+            !query || card.textContent.toLowerCase().includes(query)
+                ? ""
+                : "none";
+    });
+}
+
+/* Extract events from the different API response formats. */
+function extractEvents(data) {
+    if (Array.isArray(data?.events)) {
+        return data.events;
+    }
+
+    if (Array.isArray(data?.response)) {
+        return data.response;
+    }
+
+    if (Array.isArray(data?.data?.events)) {
+        return data.data.events;
+    }
+
+    if (Array.isArray(data?.data?.response)) {
+        return data.data.response;
+    }
+
+    if (Array.isArray(data?.data)) {
+        return data.data;
+    }
+
+    if (Array.isArray(data?.results)) {
+        return data.results;
+    }
+
+    return [];
+}
+
+async function refreshMatches(force) {
+    const container = document.getElementById("matchesContainer");
+    const note = document.getElementById("dataMessage");
+
+    if (!container) return;
+
+    if (requestController) {
+        requestController.abort();
+    }
+
+    requestController = new AbortController();
+
+    container.innerHTML =
+        '<div class="data-message">Loading fixtures…</div>';
+
+    const date = dateString(currentDate);
+
+    const url =
+        `${SPORTS_API_BASE}/api/sports/` +
+        `${encodeURIComponent(currentSport)}/events` +
+        `?date=${encodeURIComponent(date)}` +
+        (force ? "&refresh=1" : "");
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            mode: "cors",
+            cache: "no-store",
+            headers: {
+                "Accept": "application/json"
+            },
+            signal: requestController.signal
+        });
+
+        const rawText = await response.text();
+
+        let data;
+
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+            throw new Error(
+                `Invalid server response (${response.status}).`
+            );
+        }
+
+        if (!response.ok) {
+            const detail =
+                data.message ||
+                data.error ||
+                data.errors ||
+                `Request failed (${response.status})`;
+
+            throw new Error(
+                typeof detail === "string"
+                    ? detail
+                    : JSON.stringify(detail)
+            );
+        }
+
+        if (data.errors &&
+            !Array.isArray(data.events) &&
+            !Array.isArray(data.response)) {
+            throw new Error(
+                typeof data.errors === "string"
+                    ? data.errors
+                    : JSON.stringify(data.errors)
+            );
+        }
+
+        allEvents = extractEvents(data);
+
+        renderEvents();
+
+        if (note) {
+            note.textContent =
+                `Showing ${currentSport.toUpperCase()} · ${date} · ` +
+                ` ${allEvents.length} events · ` +
+                `Updated ${new Date().toLocaleTimeString()}`;
+        }
+
+    } catch (error) {
+        if (error.name === "AbortError") return;
+
+        console.error("Sports API error:", error);
+
+        container.innerHTML =
+            `<div class="data-message">
+                ${escapeHTML(error.message)}
+                <br><br>
+                Check the Render sports server, API key and CORS settings.
+            </div>`;
+
+        if (note) {
+            note.textContent = "Live data is currently unavailable.";
+        }
+    }
+}
+
+/* Convert API-Sports event data into the fields used by the UI. */
 function getEventInfo(item) {
-  const fixture = item.fixture || item.game || item.race || item.fight || item;
-  const teams = item.teams || item.competitors || {};
-  const home = teams.home || teams.homeTeam || item.home || item.competitor1 || {};
-  const away = teams.away || teams.awayTeam || item.away || item.competitor2 || {};
-  const scores = item.goals || item.scores || item.score || {};
-  const statusObj = fixture.status || item.status || {};
-  const short = String(statusObj.short || statusObj.code || statusObj.type || statusObj || '').toUpperCase();
-  const dateValue = fixture.date || item.date || item.start || item.timestamp || '';
-  const date = dateValue ? new Date(dateValue) : null;
-  const isFootball = currentSport === 'football';
-  const homeName = home.name || home.nickname || item.home_name || item.competitor1_name || (currentSport === 'formula1' ? item.circuit?.name : '') || 'Home';
-  const awayName = away.name || away.nickname || item.away_name || item.competitor2_name || (currentSport === 'formula1' ? item.competition?.name : '') || 'Away';
-  let homeScore = scores.home ?? scores.homeTeam ?? scores.home_score ?? item.home_score ?? null;
-  let awayScore = scores.away ?? scores.awayTeam ?? scores.away_score ?? item.away_score ?? null;
-  if (typeof homeScore === 'object' && homeScore !== null) homeScore = homeScore.total ?? homeScore.points ?? homeScore.current ?? null;
-  if (typeof awayScore === 'object' && awayScore !== null) awayScore = awayScore.total ?? awayScore.points ?? awayScore.current ?? null;
-  const elapsed = statusObj.elapsed ?? statusObj.timer ?? '';
-  const live = ['1H','2H','HT','ET','P','LIVE','INPLAY','Q1','Q2','Q3','Q4'].includes(short) || /LIVE|IN.?PLAY/.test(short);
-  const finished = ['FT','AET','PEN','ENDED','FINISHED','FINAL'].includes(short);
-  let status = live ? (elapsed ? `${elapsed}'` : 'LIVE') : finished ? 'FT' : short || (date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—');
-  const leagueObj = item.league || item.competition || item.tournament || {};
-  const league = [leagueObj.country || leagueObj.area || '', leagueObj.name || leagueObj.stage || currentSport.toUpperCase()].filter(Boolean).join(' • ');
-  const time = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'}) + ', ' + date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}) : 'Schedule TBA';
-  return {homeName,awayName,homeScore,awayScore,status,live,finished,league,time};
+    const fixture =
+        item.fixture ||
+        item.game ||
+        item.race ||
+        item.fight ||
+        item;
+
+    const teams =
+        item.teams ||
+        item.competitors ||
+        {};
+
+    const home =
+        teams.home ||
+        teams.homeTeam ||
+        item.home ||
+        item.competitor1 ||
+        {};
+
+    const away =
+        teams.away ||
+        teams.awayTeam ||
+        item.away ||
+        item.competitor2 ||
+        {};
+
+    const scores =
+        item.goals ||
+        item.scores ||
+        item.score ||
+        {};
+
+    const statusObj =
+        fixture.status ||
+        item.status ||
+        {};
+
+    const short = String(
+        statusObj.short ||
+        statusObj.code ||
+        statusObj.type ||
+        (typeof statusObj === "string" ? statusObj : "")
+    ).toUpperCase();
+
+    const dateValue =
+        fixture.date ||
+        item.date ||
+        item.start ||
+        item.timestamp ||
+        "";
+
+    let date = null;
+
+    if (dateValue) {
+        date = new Date(
+            typeof dateValue === "number" && dateValue < 100000000000
+                ? dateValue * 1000
+                : dateValue
+        );
+    }
+
+    const homeName =
+        home.name ||
+        home.nickname ||
+        item.home_name ||
+        item.competitor1_name ||
+        (currentSport === "formula1" ? item.circuit?.name : "") ||
+        "Home";
+
+    const awayName =
+        away.name ||
+        away.nickname ||
+        item.away_name ||
+        item.competitor2_name ||
+        (currentSport === "formula1" ? item.competition?.name : "") ||
+        "Away";
+
+    let homeScore =
+        scores.home ??
+        scores.homeTeam ??
+        scores.home_score ??
+        item.home_score ??
+        null;
+
+    let awayScore =
+        scores.away ??
+        scores.awayTeam ??
+        scores.away_score ??
+        item.away_score ??
+        null;
+
+    if (typeof homeScore === "object" && homeScore !== null) {
+        homeScore =
+            homeScore.total ??
+            homeScore.points ??
+            homeScore.current ??
+            null;
+    }
+
+    if (typeof awayScore === "object" && awayScore !== null) {
+        awayScore =
+            awayScore.total ??
+            awayScore.points ??
+            awayScore.current ??
+            null;
+    }
+
+    const elapsed =
+        statusObj.elapsed ??
+        statusObj.timer ??
+        "";
+
+    const liveStatuses = [
+        "1H", "2H", "HT", "ET", "P",
+        "LIVE", "INPLAY", "Q1", "Q2",
+        "Q3", "Q4", "BT", "INT"
+    ];
+
+    const finishedStatuses = [
+        "FT", "AET", "PEN", "ENDED",
+        "FINISHED", "FINAL"
+    ];
+
+    const live =
+        liveStatuses.includes(short) ||
+        /LIVE|IN.?PLAY/.test(short);
+
+    const finished =
+        finishedStatuses.includes(short);
+
+    let status;
+
+    if (live) {
+        status = elapsed ? `${elapsed}'` : "LIVE";
+    } else if (finished) {
+        status = "FT";
+    } else {
+        status = short || "SCHEDULED";
+    }
+
+    const leagueObj =
+        item.league ||
+        item.competition ||
+        item.tournament ||
+        {};
+
+    const league = [
+        leagueObj.country || leagueObj.area || "",
+        leagueObj.name || leagueObj.stage || currentSport.toUpperCase()
+    ].filter(Boolean).join(" • ");
+
+    let time = "Schedule TBA";
+
+    if (date && !Number.isNaN(date.getTime())) {
+        time =
+            date.toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "2-digit",
+                timeZone: "Africa/Nairobi"
+            }) +
+            ", " +
+            date.toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: "Africa/Nairobi"
+            });
+    }
+
+    return {
+        homeName,
+        awayName,
+        homeScore,
+        awayScore,
+        status,
+        live,
+        finished,
+        league,
+        time,
+        date
+    };
 }
+
 function renderEvents() {
-  const container = document.getElementById('matchesContainer');
-  if (!container) return;
-  const events = allEvents.map((item,index)=>({item,index,info:getEventInfo(item)}));
-  const filtered = events.filter(row => currentCategory === 'all' ||
-    (currentCategory === 'live' && row.info.live) ||
-    (currentCategory === 'finished' && row.info.finished) ||
-    (currentCategory === 'upcoming' && !row.info.live && !row.info.finished));
-  if (!filtered.length) {
-    container.innerHTML = `<div class="data-message">No ${currentCategory === 'all' ? '' : currentCategory + ' '}fixtures found for this sport on ${dateString(currentDate)}.</div>`;
-    return;
-  }
-  let lastLeague = '';
-  container.innerHTML = filtered.map((row) => {
-    const x = row.info;
-    const leagueBreak = x.league !== lastLeague;
-    lastLeague = x.league;
-    return `${leagueBreak ? `<div class="league-break"><div class="league-break-left"><i class="fa-solid fa-futbol"></i> ${escapeHTML(x.league)}</div><div class="league-break-right">${x.live ? 'Live' : x.finished ? 'Finished' : 'Fixtures'}</div></div>` : ''}
-      <article class="match">
-        <div class="match-info"><div class="league"><i class="fa-solid fa-futbol"></i> ${escapeHTML(x.league)}</div><div class="match-time">${escapeHTML(x.time)}</div></div>
-        <div class="match-row">
-          <div class="teams">${escapeHTML(x.homeName)}<br>${escapeHTML(x.awayName)}</div>
-          <div class="score-value ${x.live?'live':''}">${x.homeScore === null ? '—' : escapeHTML(x.homeScore)}</div>
-          <div class="score-value ${x.live?'live':''}">${x.awayScore === null ? '—' : escapeHTML(x.awayScore)}</div>
-          <div class="score-value status ${x.live?'live':''}">${escapeHTML(x.status)}</div>
-        </div>
-      </article>`;
-  }).join('');
+    const container = document.getElementById("matchesContainer");
+
+    if (!container) return;
+
+    const events = allEvents.map((item, index) => ({
+        item,
+        index,
+        info: getEventInfo(item)
+    }));
+
+    const filtered = events.filter(row => {
+        const info = row.info;
+
+        if (currentCategory === "live") {
+            return info.live;
+        }
+
+        if (currentCategory === "finished") {
+            return info.finished;
+        }
+
+        if (currentCategory === "upcoming") {
+            return !info.live && !info.finished;
+        }
+
+        return true;
+    });
+
+    if (!filtered.length) {
+        container.innerHTML =
+            `<div class="data-message">
+                No ${currentCategory === "all" ? "" : currentCategory + " "}
+                fixtures found for ${currentSport.toUpperCase()}
+                on ${dateString(currentDate)}.
+            </div>`;
+
+        return;
+    }
+
+    let lastLeague = "";
+
+    container.innerHTML = filtered.map(row => {
+        const x = row.info;
+
+        const leagueBreak = x.league !== lastLeague;
+
+        lastLeague = x.league;
+
+        return `
+            ${leagueBreak ? `
+                <div class="league-break">
+                    <div class="league-break-left">
+                        <i class="fa-solid fa-futbol"></i>
+                        ${escapeHTML(x.league)}
+                    </div>
+                    <div class="league-break-right">
+                        ${x.live ? "Live" : x.finished ? "Finished" : "Fixtures"}
+                    </div>
+                </div>
+            ` : ""}
+
+            <article class="match">
+                <div class="match-info">
+                    <div class="league">
+                        <i class="fa-solid fa-futbol"></i>
+                        ${escapeHTML(x.league)}
+                    </div>
+
+                    <div class="match-time">
+                        ${escapeHTML(x.time)}
+                    </div>
+                </div>
+
+                <div class="match-row">
+                    <div class="teams">
+                        ${escapeHTML(x.homeName)}
+                        <br>
+                        ${escapeHTML(x.awayName)}
+                    </div>
+
+                    <div class="score-value ${x.live ? "live" : ""}">
+                        ${x.homeScore === null ? "—" : escapeHTML(x.homeScore)}
+                    </div>
+
+                    <div class="score-value ${x.live ? "live" : ""}">
+                        ${x.awayScore === null ? "—" : escapeHTML(x.awayScore)}
+                    </div>
+
+                    <div class="score-value status ${x.live ? "live" : ""}">
+                        ${escapeHTML(x.status)}
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join("");
 }
+
 function escapeHTML(value) {
-  return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
-document.addEventListener('DOMContentLoaded', initializeApp);
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        closeMenu();
+    }
+});
+
+document.addEventListener("DOMContentLoaded", initializeApp);
 </script>
 </body>
 </html>
