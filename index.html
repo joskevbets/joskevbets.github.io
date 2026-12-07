@@ -823,15 +823,104 @@ function searchMatches() {
 
 /* EXTRACT EVENTS */
 
+
 function extractEvents(data) {
     if (Array.isArray(data?.matches)) return data.matches;
+    if (Array.isArray(data?.fixtures)) return data.fixtures;
     if (Array.isArray(data?.events)) return data.events;
     if (Array.isArray(data?.response)) return data.response;
+    if (Array.isArray(data?.data?.fixtures)) return data.data.fixtures;
+    if (Array.isArray(data?.data?.matches)) return data.data.matches;
     if (Array.isArray(data?.data?.events)) return data.data.events;
     if (Array.isArray(data?.data?.response)) return data.data.response;
     if (Array.isArray(data?.data)) return data.data;
     if (Array.isArray(data?.results)) return data.results;
+
     return [];
+}
+
+
+function getPreviousDateString(date) {
+    const previous = new Date(date);
+    previous.setDate(previous.getDate() - 1);
+    return dateString(previous);
+}
+
+function getMatchNairobiDate(item) {
+    const value = item.time || item.date || item.start_time || "";
+    if (!value) return "";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: TIME_ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(date);
+
+    const values = {};
+    parts.forEach(part => values[part.type] = part.value);
+
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+async function fetchSportScoreFixtures(sport, date) {
+    const url = new URL(
+        `${SPORTS_API_BASE}/api/sportscore/fixtures`
+    );
+
+    url.searchParams.set("sport", sport);
+    url.searchParams.set("date", date);
+
+    const response = await fetch(url.toString(), {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        headers: {
+            "Accept": "application/json"
+        }
+    });
+
+    const rawText = await response.text();
+
+    let data;
+
+    try {
+        data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+        throw new Error(`Invalid server response (${response.status}).`);
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data.details || data.error || `Request failed (${response.status})`
+        );
+    }
+
+    return data;
+}
+
+function isUpcomingMatch(info) {
+    const status = String(info.status || "").toUpperCase();
+
+    const scheduledStatuses = [
+        "NS", "NOT STARTED", "SCHEDULED", "TBD", "TIMED",
+        "UPCOMING"
+    ];
+
+    const hasValidDate =
+        info.date instanceof Date &&
+        !Number.isNaN(info.date.getTime());
+
+    const futureDate =
+        hasValidDate && info.date.getTime() > Date.now();
+
+    return !info.live &&
+        !info.finished &&
+        !info.cancelled &&
+        (futureDate || scheduledStatuses.includes(status));
 }
 
 
@@ -866,55 +955,77 @@ async function refreshMatches(force) {
     `${SPORTS_API_BASE}/api/sportscore/matches` +
     `?sport=${encodeURIComponent(currentSport)}&limit=50`;
 
-    try {
-        const response = await fetch(url, {
-            method: "GET",
-            mode: "cors",
-            cache: "no-store",
-            headers: {"Accept": "application/json"},
-            signal: requestController.signal
-        });
+   
 
-        const rawText = await response.text();
-        let data;
+try {
+    const selectedDate = dateString(currentDate);
+    const previousUTCDate = getPreviousDateString(currentDate);
 
-        try {
-            data = rawText ? JSON.parse(rawText) : {};
-        } catch {
-            throw new Error(`Invalid server response (${response.status}).`);
-        }
+    const [previousData, selectedData] = await Promise.all([
+        fetchSportScoreFixtures(currentSport, previousUTCDate),
+        fetchSportScoreFixtures(currentSport, selectedDate)
+    ]);
 
-        if (!response.ok) {
-            const detail = data.details || data.error || `Request failed (${response.status})`;
-            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
-        }
+    if (thisRequest !== requestNumber) return;
 
-        if (thisRequest !== requestNumber) return;
+    const combined = [
+        ...extractEvents(previousData),
+        ...extractEvents(selectedData)
+    ];
 
-        allEvents = extractEvents(data);
-        renderEvents();
+    const unique = new Map();
 
-        if (note) {
-            const updated = data.updated ? new Date(data.updated) : new Date();
-            note.innerHTML =
-                `Showing ${currentSport.toUpperCase()} · ${allEvents.length} matches · Updated ` +
-                `${updated.toLocaleTimeString("en-GB", {timeZone: TIME_ZONE})} · ` +
-                '<a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>';
-        }
+    combined.forEach(item => {
+        const infoDate = getMatchNairobiDate(item);
 
-    } catch (error) {
-        if (error.name === "AbortError") return;
-        if (thisRequest !== requestNumber) return;
+        if (infoDate !== selectedDate) return;
 
-        console.error("SportScore API error:", error);
-        container.innerHTML = `
-            <div class="data-message">
-                ${escapeHTML(error.message)}
-                <br><br>
-                SportScore could not load the matches. Please refresh and try again.
-            </div>`;
-        if (note) note.innerHTML = 'Sports data by <a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.';
+        const key = item.url ||
+            [
+                item.home,
+                item.away,
+                item.time || item.date
+            ].join("|");
+
+        unique.set(key, item);
+    });
+
+    allEvents = Array.from(unique.values());
+
+    renderEvents();
+
+    if (note) {
+        note.innerHTML =
+            `Showing ${currentSport.toUpperCase()} · ` +
+            `${allEvents.length} matches · ${selectedDate} · ` +
+            '<a href="https://sportscore.com/" rel="dofollow" ' +
+            'title="Sports data by SportScore" target="_blank" ' +
+            'style="color:#9be13b;text-decoration:underline">' +
+            'Powered by SportScore</a>';
     }
+
+} catch (error) {
+    if (error.name === "AbortError") return;
+    if (thisRequest !== requestNumber) return;
+
+    console.error("SportScore API error:", error);
+
+    container.innerHTML = `
+        <div class="data-message">
+            ${escapeHTML(error.message)}
+            <br><br>
+            SportScore could not load the fixtures.
+            Please refresh and try again.
+        </div>`;
+
+    if (note) {
+        note.innerHTML =
+            'Sports data by <a href="https://sportscore.com/" ' +
+            'rel="dofollow" target="_blank" ' +
+            'style="color:#9be13b;text-decoration:underline">' +
+            'Powered by SportScore</a>.';
+    }
+}
 }
 
 
@@ -1285,21 +1396,21 @@ function isUpcomingMatch(info) {
 let filtered = events.filter(row => {
     const x = row.info;
 
-   if (currentCategory === "all") {
+ if (currentCategory === "all") {
     return !x.cancelled && (x.live || isUpcomingMatch(x));
 }
 
-    if (currentCategory === "upcoming") {
-        return isUpcomingMatch(x);
-    }
+  if (currentCategory === "upcoming") {
+    return isUpcomingMatch(x);
+}
 
-    if (currentCategory === "live") {
-        return x.live && !x.finished;
-    }
+if (currentCategory === "live") {
+    return x.live && !x.finished && !x.cancelled;
+}
 
-    if (currentCategory === "finished") {
-        return x.finished;
-    }
+if (currentCategory === "finished") {
+    return x.finished && !x.cancelled;
+}
 
     return false;
 });
