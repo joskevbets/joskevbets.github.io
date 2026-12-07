@@ -890,22 +890,54 @@ async function refreshMatches(force) {
 /* CONVERT API EVENT INTO DISPLAY DATA */
 
 function getEventInfo(item) {
-    const homeName = typeof item.home === "string" ? item.home : (item.home?.name || "Home");
-    const awayName = typeof item.away === "string" ? item.away : (item.away?.name || "Away");
-    const statusRaw = String(item.status || item.status_text || "scheduled").toLowerCase();
-    const dateValue = item.time || item.date || item.start_time || "";
+    const homeName = typeof item.home === "string"
+        ? item.home
+        : (item.home?.name || item.home_team?.name || "Home");
+
+    const awayName = typeof item.away === "string"
+        ? item.away
+        : (item.away?.name || item.away_team?.name || "Away");
+
+    // Read every common SportScore status shape, including nested statuses.
+    const statusRaw = [
+        item.status,
+        item.status?.short,
+        item.status?.long,
+        item.status_text,
+        item.status_code,
+        item.status_short,
+        item.status_long,
+        item.fixture?.status?.short,
+        item.fixture?.status?.long,
+        item.state
+    ].filter(value => value !== null && value !== undefined)
+     .map(value => String(value).trim().toLowerCase())
+     .join(" ");
+
+    const dateValue = item.start_at || item.time || item.date ||
+        item.start_time || item.fixture?.date || "";
     const date = dateValue ? new Date(dateValue) : null;
 
-    const live = /live|in.?play|in.?progress|1st half|2nd half|playing/.test(statusRaw);
-    const finished = /finished|ended|complete|final/.test(statusRaw);
-    const cancelled = /cancel|postpon|abandon|suspend/.test(statusRaw);
+    // Completed states take priority over every other state.
+    const finished = /\b(ft|full[\s_-]*time|finished|finish|ended|complete|completed|final|aet|pen|after[\s_-]*extra[\s_-]*time|after[\s_-]*penalties)\b/i.test(statusRaw);
+    const cancelled = /\b(cancelled|canceled|postponed|abandoned|suspended|void)\b/i.test(statusRaw);
+    const live = !finished && !cancelled && (
+        /\b(live|in[\s_-]*play|in[\s_-]*progress|playing|half[\s_-]*time|1st[\s_-]*half|2nd[\s_-]*half|extra[\s_-]*time)\b/i.test(statusRaw) ||
+        /\b(1h|2h|ht|et)\b/i.test(statusRaw)
+    );
 
-    let status = live
-        ? (item.live_minute ? `${item.live_minute}'` : "LIVE")
-        : finished ? "FT" : cancelled ? statusRaw.toUpperCase() : "NS";
+    let status = finished
+        ? "FT"
+        : cancelled
+            ? "CANCELLED"
+            : live
+                ? (item.live_minute ? `${item.live_minute}'` : "LIVE")
+                : "NS";
 
     const country = item.country || "";
-    const leagueName = item.competition || item.league || currentSport.toUpperCase();
+    const leagueName = item.competition?.name || item.competition_name ||
+        (typeof item.competition === "string" ? item.competition : "") ||
+        item.league || currentSport.toUpperCase();
     const league = [country, leagueName].filter(Boolean).join(" • ");
 
     let time = "Schedule TBA";
@@ -920,8 +952,8 @@ function getEventInfo(item) {
     return {
         homeName,
         awayName,
-        homeScore: item.home_score ?? null,
-        awayScore: item.away_score ?? null,
+        homeScore: item.home_score ?? item.score?.home ?? item.goals?.home ?? null,
+        awayScore: item.away_score ?? item.score?.away ?? item.goals?.away ?? null,
         status,
         live,
         finished,
@@ -931,15 +963,16 @@ function getEventInfo(item) {
         leagueName,
         time,
         date,
-        fixtureId: null,
+        fixtureId: item.id || item.match_id || null,
         homeId: null,
         awayId: null,
         leagueId: null,
         season: null,
-        homeLogo: item.home_logo || "",
-        awayLogo: item.away_logo || "",
+        homeLogo: item.home_logo || item.home_team?.logo || "",
+        awayLogo: item.away_logo || item.away_team?.logo || "",
         matchUrl: item.url || "",
-        matchSlug: item.url ? item.url.split("/").filter(Boolean).pop() : ""
+        matchSlug: item.id || item.match_id ||
+            (item.url ? item.url.split("/").filter(Boolean).pop() : "")
     };
 }
 
@@ -1028,25 +1061,42 @@ function renderEvents() {
         info: getEventInfo(item)
     }));
 
-    const upcomingStatuses = ["NS","NOT STARTED","SCHEDULED","TBD","TIMED"];
+    const upcomingStatuses = [
+        "NS", "NOT STARTED", "SCHEDULED", "TBD", "TIMED",
+        "UPCOMING", "NOTSTARTED", "NOT_STARTED"
+    ];
+
+    function isUpcomingMatch(info) {
+        // Never classify completed, live or cancelled events as upcoming.
+        if (info.finished || info.live || info.cancelled) return false;
+
+        const hasValidDate = info.date instanceof Date &&
+            !Number.isNaN(info.date.getTime());
+        const futureDate = hasValidDate && info.date.getTime() > now;
+        const status = String(info.status || "").toUpperCase();
+
+        return futureDate || upcomingStatuses.includes(status);
+    }
 
     let filtered = events.filter(row => {
         const x = row.info;
-        const status = String(x.status || "").toUpperCase();
 
-        const hasValidDate =
-            x.date instanceof Date && !Number.isNaN(x.date.getTime());
-
-        const hasNotStarted = hasValidDate && x.date.getTime() > now;
-        const isScheduled = upcomingStatuses.includes(status);
-
-        if (currentCategory === "all") return !x.cancelled;
-        if (currentCategory === "upcoming") {
-            return !x.live && !x.finished && !x.cancelled &&
-                (hasNotStarted || isScheduled);
+        if (currentCategory === "all") {
+            return !x.finished && !x.cancelled &&
+                (x.live || isUpcomingMatch(x));
         }
-        if (currentCategory === "live") return x.live;
-        if (currentCategory === "finished") return x.finished;
+
+        if (currentCategory === "upcoming") {
+            return isUpcomingMatch(x);
+        }
+
+        if (currentCategory === "live") {
+            return x.live && !x.finished && !x.cancelled;
+        }
+
+        if (currentCategory === "finished") {
+            return x.finished && !x.cancelled;
+        }
 
         return false;
     });
