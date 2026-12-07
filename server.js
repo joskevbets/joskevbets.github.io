@@ -1,3 +1,4 @@
+
 'use strict';
 
 const http = require('http');
@@ -44,32 +45,9 @@ function send(res, status, data) {
     res.end(JSON.stringify(data));
 }
 
-function isProviderQuotaBlocked() {
-    return Date.now() < providerQuotaBlockedUntil;
-}
-
-function blockProviderForDailyLimit(message) {
-    providerQuotaBlockedUntil = Date.now() + DAILY_LIMIT_COOLDOWN;
-    providerQuotaMessage = message || 'Daily API request limit reached';
-
-    console.error(
-        'API-FOOTBALL DAILY LIMIT: pausing provider requests for 12 hours'
-    );
-}
-
-function quotaRetryMinutes() {
-    return Math.max(
-        1,
-        Math.ceil((providerQuotaBlockedUntil - Date.now()) / 60000)
-    );
-}
-
 function fetchApi(host, path) {
     if (isProviderQuotaBlocked()) {
-        const error = new Error(
-            providerQuotaMessage || 'Daily API request limit reached'
-        );
-
+        const error = new Error(providerQuotaMessage || 'Daily API request limit reached');
         error.code = 'DAILY_API_LIMIT';
         return Promise.reject(error);
     }
@@ -102,24 +80,12 @@ function fetchApi(host, path) {
                     return;
                 }
 
-                if (
-                    response.statusCode < 200 ||
-                    response.statusCode >= 300
-                ) {
-                    reject(
-                        new Error(
-                            parsed.message ||
-                            `Provider returned ${response.statusCode}`
-                        )
-                    );
-
+                if (response.statusCode < 200 || response.statusCode >= 300) {
+                    reject(new Error(parsed.message || `Provider returned ${response.statusCode}`));
                     return;
                 }
 
-                if (
-                    parsed.errors &&
-                    Object.keys(parsed.errors).length
-                ) {
+                if (parsed.errors && Object.keys(parsed.errors).length) {
                     const errorText = JSON.stringify(parsed.errors);
                     const lowerError = errorText.toLowerCase();
 
@@ -145,9 +111,7 @@ function fetchApi(host, path) {
         });
 
         request.setTimeout(20000, () => {
-            request.destroy(
-                new Error('Sports API request timed out')
-            );
+            request.destroy(new Error('Sports API request timed out'));
         });
 
         request.on('error', reject);
@@ -177,11 +141,220 @@ function saveCache(key, data) {
     });
 }
 
-function serveStatic(req, res) {
+function isProviderQuotaBlocked() {
+    return Date.now() < providerQuotaBlockedUntil;
+}
+
+function blockProviderForDailyLimit(message) {
+    providerQuotaBlockedUntil = Date.now() + DAILY_LIMIT_COOLDOWN;
+    providerQuotaMessage = message || 'Daily API request limit reached';
+    console.error('API-FOOTBALL DAILY LIMIT: pausing provider requests for 12 hours');
+}
+
+function quotaRetryMinutes() {
+    return Math.max(1, Math.ceil((providerQuotaBlockedUntil - Date.now()) / 60000));
+}
+
+
+// SPORTScore public API (no API key).
+// This test integration returns the provider's raw JSON until its live schema is verified.
+
+const SPORTScore_BASE = 'https://sportscore.com';
+const SPORTScore_CACHE_DURATION = 60 * 1000;
+const SPORTScore_CACHE = new Map();
+
+const SPORTScore_ALLOWED_SPORTS = new Set([
+    'football',
+    'basketball',
+    'cricket',
+    'tennis'
+]);
+
+const SPORTScore_ENDPOINTS = new Set([
+    'matches',
+    'match',
+    'team',
+    'standings',
+    'topscorers',
+    'player',
+    'leaders',
+    'team-leaders',
+    'bracket',
+    'tracker'
+]);
+
+function fetchSportScore(path) {
+    return new Promise((resolve, reject) => {
+        const request = https.request({
+            hostname: 'sportscore.com',
+            path,
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'JOSKEV-SPORTS/1.0'
+            }
+        }, response => {
+            let body = '';
+
+            response.setEncoding('utf8');
+
+            response.on('data', chunk => {
+                body += chunk;
+            });
+
+            response.on('end', () => {
+                let parsed;
+
+                try {
+                    parsed = JSON.parse(body);
+                } catch {
+                    reject(new Error('SportScore returned a non-JSON response'));
+                    return;
+                }
+
+                if (response.statusCode < 200 || response.statusCode >= 300) {
+                    reject(new Error(`SportScore returned HTTP ${response.statusCode}: ${body.slice(0, 300)}`));
+                    return;
+                }
+
+                resolve(parsed);
+            });
+        });
+
+        request.setTimeout(15000, () => {
+            request.destroy(new Error('SportScore request timed out'));
+        });
+
+        request.on('error', reject);
+        request.end();
+    });
+}
+
+async function handleSportScore(url, res, endpoint) {
+    if (!SPORTScore_ENDPOINTS.has(endpoint)) {
+        send(res, 404, {
+            success: false,
+            error: 'Unsupported SportScore endpoint'
+        });
+        return;
+    }
+
+    const sport = String(url.searchParams.get('sport') || 'football').toLowerCase();
+
+    if (!SPORTScore_ALLOWED_SPORTS.has(sport)) {
+        send(res, 400, {
+            success: false,
+            error: 'SportScore currently supports football, basketball, cricket and tennis.',
+            supportedSports: Array.from(SPORTScore_ALLOWED_SPORTS)
+        });
+        return;
+    }
+
+    const params = new URLSearchParams({
+        sport,
+        src: 'joskevbets.github.io'
+    });
+
+    const allowedParams = ['id', 'slug', 'limit', 'stat'];
+
+    for (const name of allowedParams) {
+        const value = url.searchParams.get(name);
+
+        if (value !== null && value !== '') {
+            params.set(name, value);
+        }
+    }
+
+    if (endpoint === 'matches' && !params.has('limit')) {
+        params.set('limit', '50');
+    }
+
+    if (params.has('limit')) {
+        const limit = Number(params.get('limit'));
+
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+            send(res, 400, {
+                success: false,
+                error: 'limit must be an integer from 1 to 50'
+            });
+            return;
+        }
+    }
+
+    if (endpoint === 'match' && !params.has('id') && !params.has('slug')) {
+        send(res, 400, {
+            success: false,
+            error: 'The match endpoint requires id or slug'
+        });
+        return;
+    }
+
     if (
-        req.url === '/' ||
-        req.url === '/index.html'
+        ['team', 'standings', 'topscorers', 'player', 'leaders', 'team-leaders', 'bracket'].includes(endpoint) &&
+        !params.has('slug')
     ) {
+        send(res, 400, {
+            success: false,
+            error: `${endpoint} requires a slug`
+        });
+        return;
+    }
+
+    if (endpoint === 'tracker' && !params.has('id')) {
+        send(res, 400, {
+            success: false,
+            error: 'tracker requires a match id'
+        });
+        return;
+    }
+
+    const cacheKey = `sportscore:${endpoint}:${params.toString()}`;
+    const cached = SPORTScore_CACHE.get(cacheKey);
+
+    if (cached && Date.now() - cached.time < SPORTScore_CACHE_DURATION) {
+        send(res, 200, {
+            ...cached.data,
+            _joskev: {
+                provider: 'SportScore',
+                cached: true
+            }
+        });
+        return;
+    }
+
+    try {
+        const data = await fetchSportScore(
+            `/api/widget/${endpoint}/?${params.toString()}`
+        );
+
+        SPORTScore_CACHE.set(cacheKey, {
+            time: Date.now(),
+            data
+        });
+
+        send(res, 200, {
+            ...data,
+            _joskev: {
+                provider: 'SportScore',
+                cached: false,
+                fetchedAt: new Date().toISOString()
+            }
+        });
+
+    } catch (error) {
+        console.error(`SportScore ${endpoint} error:`, error.message);
+
+        send(res, 502, {
+            success: false,
+            provider: 'SportScore',
+            error: 'Unable to retrieve data from SportScore',
+            details: error.message
+        });
+    }
+}
+
+function serveStatic(req, res) {
+    if (req.url === '/' || req.url === '/index.html') {
         res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8'
         });
@@ -205,7 +378,6 @@ async function handleEvents(url, res, sport) {
             error: 'Unsupported sport',
             availableSports: Object.keys(SPORTS)
         });
-
         return;
     }
 
@@ -217,7 +389,6 @@ async function handleEvents(url, res, sport) {
         send(res, 400, {
             error: 'Date must be YYYY-MM-DD'
         });
-
         return;
     }
 
@@ -232,26 +403,20 @@ async function handleEvents(url, res, sport) {
                 ...stale,
                 stale: true,
                 quotaLimited: true,
-                notice:
-                    'Showing the last successfully cached fixtures because the sports data provider daily limit has been reached.'
+                notice: 'Showing the last successfully cached fixtures because the sports data provider daily limit has been reached.'
             });
-
             return;
         }
 
         send(res, 429, {
             success: false,
-            error:
-                'The sports data provider daily request limit has been reached.',
+            error: 'The sports data provider daily request limit has been reached.',
             quotaLimited: true,
             retryAfterMinutes: quotaRetryMinutes(),
-            details:
-                providerQuotaMessage ||
-                'Daily API request limit reached',
+            details: providerQuotaMessage || 'Daily API request limit reached',
             sport,
             date
         });
-
         return;
     }
 
@@ -264,7 +429,9 @@ async function handleEvents(url, res, sport) {
         }
     }
 
-    const query = new URLSearchParams({ date });
+    const query = new URLSearchParams({
+        date
+    });
 
     if (sport === 'football') {
         query.set('timezone', 'Africa/Nairobi');
@@ -293,10 +460,7 @@ async function handleEvents(url, res, sport) {
         send(res, 200, result);
 
     } catch (error) {
-        console.error(
-            `Events error (${sport}):`,
-            error.message
-        );
+        console.error(`Events error (${sport}):`, error.message);
 
         if (error.code === 'DAILY_API_LIMIT') {
             blockProviderForDailyLimit(error.message);
@@ -308,24 +472,20 @@ async function handleEvents(url, res, sport) {
                     ...stale,
                     stale: true,
                     quotaLimited: true,
-                    notice:
-                        'Showing the last successfully cached fixtures because the sports data provider daily limit has been reached.'
+                    notice: 'Showing the last successfully cached fixtures because the sports data provider daily limit has been reached.'
                 });
-
                 return;
             }
 
             send(res, 429, {
                 success: false,
-                error:
-                    'The sports data provider daily request limit has been reached.',
+                error: 'The sports data provider daily request limit has been reached.',
                 quotaLimited: true,
                 retryAfterMinutes: quotaRetryMinutes(),
                 details: error.message,
                 sport,
                 date
             });
-
             return;
         }
 
@@ -335,10 +495,8 @@ async function handleEvents(url, res, sport) {
             send(res, 200, {
                 ...stale,
                 stale: true,
-                notice:
-                    'Showing the last successfully cached fixtures because fresh data is temporarily unavailable.'
+                notice: 'Showing the last successfully cached fixtures because fresh data is temporarily unavailable.'
             });
-
             return;
         }
 
@@ -353,21 +511,13 @@ async function handleEvents(url, res, sport) {
 
 function hasData(value) {
     if (Array.isArray(value)) return value.length > 0;
-
-    if (value && typeof value === 'object') {
-        return Object.keys(value).length > 0;
-    }
-
+    if (value && typeof value === 'object') return Object.keys(value).length > 0;
     return Boolean(value);
 }
 
 function isCompletedFixture(fixture) {
-    const status = String(
-        fixture?.fixture?.status?.short || ''
-    ).toUpperCase();
-
+    const status = String(fixture?.fixture?.status?.short || '').toUpperCase();
     const completed = ['FT', 'AET', 'PEN'];
-
     const home = fixture?.goals?.home;
     const away = fixture?.goals?.away;
 
@@ -394,110 +544,65 @@ function isUsableStandings(data) {
 
     return Array.isArray(standings) && standings.length > 0;
 }
-async function fetchFootballDetailsForSeason(
-    name,
-    home,
-    away,
-    league,
-    season
-) {
+
+async function fetchFootballDetailsForSeason(name, home, away, league, season) {
     const host = SPORTS.football.host;
     let path;
 
     if (name === 'headToHead') {
         path = `/fixtures/headtohead?h2h=${home}-${away}`;
-
     } else if (name === 'homeForm') {
-        path =
-            `/fixtures?team=${home}&season=${season}&timezone=Africa%2FNairobi`;
-
+        path = `/fixtures?team=${home}&season=${season}&timezone=Africa%2FNairobi`;
     } else if (name === 'awayForm') {
-        path =
-            `/fixtures?team=${away}&season=${season}&timezone=Africa%2FNairobi`;
-
+        path = `/fixtures?team=${away}&season=${season}&timezone=Africa%2FNairobi`;
     } else if (name === 'homeStatistics') {
-        path =
-            `/teams/statistics?league=${league}&season=${season}&team=${home}`;
-
+        path = `/teams/statistics?league=${league}&season=${season}&team=${home}`;
     } else if (name === 'awayStatistics') {
-        path =
-            `/teams/statistics?league=${league}&season=${season}&team=${away}`;
-
+        path = `/teams/statistics?league=${league}&season=${season}&team=${away}`;
     } else if (name === 'standings') {
-        path =
-            `/standings?league=${league}&season=${season}`;
-
+        path = `/standings?league=${league}&season=${season}`;
     } else {
-        throw new Error(
-            `Unsupported match detail type: ${name}`
-        );
+        throw new Error(`Unsupported match detail type: ${name}`);
     }
 
     const result = await fetchApi(host, path);
 
     const response = Array.isArray(result.response)
         ? result.response
-        : (
-            result.response &&
-            typeof result.response === 'object'
-                ? [result.response]
-                : []
-        );
+        : (result.response && typeof result.response === 'object'
+            ? [result.response]
+            : []);
 
     if (name === 'headToHead') {
         return response
             .filter(isCompletedFixture)
-            .sort(
-                (a, b) =>
-                    fixtureDateValue(b) - fixtureDateValue(a)
-            );
+            .sort((a, b) => fixtureDateValue(b) - fixtureDateValue(a));
     }
 
-    if (
-        name === 'homeForm' ||
-        name === 'awayForm'
-    ) {
+    if (name === 'homeForm' || name === 'awayForm') {
         return response
             .filter(isCompletedFixture)
-            .sort(
-                (a, b) =>
-                    fixtureDateValue(b) - fixtureDateValue(a)
-            )
+            .sort((a, b) => fixtureDateValue(b) - fixtureDateValue(a))
             .slice(0, 5);
     }
 
-    if (
-        name === 'homeStatistics' ||
-        name === 'awayStatistics'
-    ) {
-        return isUsableStatistics(response[0])
-            ? response
-            : [];
+    if (name === 'homeStatistics' || name === 'awayStatistics') {
+        return isUsableStatistics(response[0]) ? response : [];
     }
 
     if (name === 'standings') {
-        return isUsableStandings(response)
-            ? response
-            : [];
+        return isUsableStandings(response) ? response : [];
     }
 
     return response;
 }
 
-async function fetchWithSeasonFallback(
-    name,
-    home,
-    away,
-    league,
-    requestedSeason
-) {
+async function fetchWithSeasonFallback(name, home, away, league, requestedSeason) {
     const seasons = [
         Number(requestedSeason),
         ...FREE_PLAN_SEASONS
-    ].filter(
-        (season, index, array) =>
-            Number.isInteger(season) &&
-            array.indexOf(season) === index
+    ].filter((season, index, array) =>
+        Number.isInteger(season) && array.indexOf(season) === index
     );
 
     const attempts = [];
@@ -517,8 +622,7 @@ async function fetchWithSeasonFallback(
                     success: true,
                     data,
                     season,
-                    historical:
-                        season !== Number(requestedSeason),
+                    historical: season !== Number(requestedSeason),
                     message: null
                 };
             }
@@ -546,12 +650,9 @@ async function fetchWithSeasonFallback(
         data: [],
         season: null,
         historical: false,
-        message: attempts
-            .map(
-                item =>
-                    `${item.season}: ${item.message}`
-            )
-            .join(' | ')
+        message: attempts.map(item =>
+            `${item.season}: ${item.message}`
+        ).join(' | ')
     };
 }
 
@@ -568,20 +669,13 @@ async function handleFootballDetails(url, res) {
         !/^\d{4}$/.test(season || '')
     ) {
         send(res, 400, {
-            error:
-                'Valid home, away, league and season IDs are required.'
+            error: 'Valid home, away, league and season IDs are required.'
         });
-
         return;
     }
 
-    const key =
-        `details:${home}:${away}:${league}:${season}`;
-
-    const cached = cachedResult(
-        key,
-        DETAILS_CACHE_DURATION
-    );
+    const key = `details:${home}:${away}:${league}:${season}`;
+    const cached = cachedResult(key, DETAILS_CACHE_DURATION);
 
     if (cached) {
         send(res, 200, cached);
@@ -697,10 +791,7 @@ async function handleFootballDetails(url, res) {
 async function handleRequest(req, res) {
     const origin = req.headers.origin;
 
-    if (
-        origin &&
-        origin !== ALLOWED_ORIGIN
-    ) {
+    if (origin && origin !== ALLOWED_ORIGIN) {
         send(res, 403, {
             error: 'Origin not allowed'
         });
@@ -733,10 +824,7 @@ async function handleRequest(req, res) {
         `http://${req.headers.host}`
     );
 
-    if (
-        url.pathname === '/' ||
-        url.pathname === '/index.html'
-    ) {
+    if (url.pathname === '/' || url.pathname === '/index.html') {
         serveStatic(req, res);
         return;
     }
@@ -751,10 +839,23 @@ async function handleRequest(req, res) {
         return;
     }
 
+    const sportScoreMatch = url.pathname.match(
+        /^\/api\/sportscore\/([a-z-]+)$/
+    );
+
+    if (sportScoreMatch) {
+        await handleSportScore(
+            url,
+            res,
+            sportScoreMatch[1].toLowerCase()
+        );
+
+        return;
+    }
+
     if (!API_KEY) {
         send(res, 500, {
-            error:
-                'API_SPORTS_KEY is not configured on Render'
+            error: 'API_SPORTS_KEY is not configured on Render'
         });
 
         return;
@@ -774,10 +875,7 @@ async function handleRequest(req, res) {
         return;
     }
 
-    if (
-        url.pathname ===
-        '/api/football/match-details'
-    ) {
+    if (url.pathname === '/api/football/match-details') {
         await handleFootballDetails(url, res);
         return;
     }
