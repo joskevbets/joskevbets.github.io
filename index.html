@@ -863,8 +863,10 @@ async function refreshMatches(force) {
     container.innerHTML = '<div class="data-message">Loading fixtures…</div>';
 
     const url =
-        `${SPORTS_API_BASE}/api/sportscore/matches` +
-        `?sport=${encodeURIComponent(currentSport)}&limit=50`;
+    `${SPORTS_API_BASE}/api/sportscore/fixtures` +
+    `?sport=${encodeURIComponent(currentSport)}` +
+    `&date=${encodeURIComponent(dateString(currentDate))}` +
+    `&limit=50`;
 
     try {
         const response = await fetch(url, {
@@ -921,38 +923,67 @@ async function refreshMatches(force) {
 /* CONVERT API EVENT INTO DISPLAY DATA */
 
 function getEventInfo(item) {
-    const homeName = typeof item.home === "string" ? item.home : (item.home?.name || "Home");
-    const awayName = typeof item.away === "string" ? item.away : (item.away?.name || "Away");
-    const statusRaw = String(item.status || item.status_text || "scheduled").toLowerCase();
-    const dateValue = item.time || item.date || item.start_time || "";
+    const homeName = typeof item.home === "string"
+        ? item.home
+        : (item.home?.name || item.home_team?.name || "Home");
+
+    const awayName = typeof item.away === "string"
+        ? item.away
+        : (item.away?.name || item.away_team?.name || "Away");
+
+    const statusRaw = String(
+        item.status || item.status_text || item.status_code || "upcoming"
+    ).toLowerCase();
+
+    const dateValue =
+        item.start_at || item.time || item.date || item.start_time || "";
+
     const date = dateValue ? new Date(dateValue) : null;
 
-    const live = /live|in.?play|in.?progress|1st half|2nd half|playing/.test(statusRaw);
-    const finished = /finished|ended|complete|final/.test(statusRaw);
-    const cancelled = /cancel|postpon|abandon|suspend/.test(statusRaw);
+    const live =
+        /live|in.?play|in.?progress|1st half|2nd half|playing/.test(statusRaw);
+
+    const finished =
+        /finished|ended|complete|final|^ft$|aet|pen/.test(statusRaw);
+
+    const cancelled =
+        /cancel|postpon|abandon|suspend/.test(statusRaw);
 
     let status = live
         ? (item.live_minute ? `${item.live_minute}'` : "LIVE")
-        : finished ? "FT" : cancelled ? statusRaw.toUpperCase() : "NS";
+        : finished ? "FT"
+        : cancelled ? statusRaw.toUpperCase()
+        : "NS";
 
     const country = item.country || "";
-    const leagueName = item.competition || item.league || currentSport.toUpperCase();
+    const leagueName =
+        item.competition?.name ||
+        item.competition_name ||
+        item.competition ||
+        item.league ||
+        currentSport.toUpperCase();
+
     const league = [country, leagueName].filter(Boolean).join(" • ");
 
     let time = "Schedule TBA";
+
     if (date && !Number.isNaN(date.getTime())) {
         time = date.toLocaleDateString("en-GB", {
-            day: "2-digit", month: "2-digit", timeZone: TIME_ZONE
+            day: "2-digit",
+            month: "2-digit",
+            timeZone: TIME_ZONE
         }) + ", " + date.toLocaleTimeString("en-GB", {
-            hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: TIME_ZONE
         });
     }
 
     return {
         homeName,
         awayName,
-        homeScore: item.home_score ?? null,
-        awayScore: item.away_score ?? null,
+        homeScore: item.home_score ?? item.score?.home ?? null,
+        awayScore: item.away_score ?? item.score?.away ?? null,
         status,
         live,
         finished,
@@ -962,15 +993,16 @@ function getEventInfo(item) {
         leagueName,
         time,
         date,
-        fixtureId: null,
+        fixtureId: item.id || null,
         homeId: null,
         awayId: null,
         leagueId: null,
         season: null,
-        homeLogo: item.home_logo || "",
-        awayLogo: item.away_logo || "",
+        homeLogo: item.home_logo || item.home_team?.logo || "",
+        awayLogo: item.away_logo || item.away_team?.logo || "",
         matchUrl: item.url || "",
-        matchSlug: item.url ? item.url.split("/").filter(Boolean).pop() : ""
+        matchSlug: item.id ||
+            (item.url ? item.url.split("/").filter(Boolean).pop() : "")
     };
 }
 
@@ -1232,29 +1264,47 @@ function renderEvents() {
         index,
         info: getEventInfo(item)
     }));
+const upcomingStatuses = [
+    "NS", "NOT STARTED", "SCHEDULED", "TBD",
+    "TIMED", "UPCOMING", "NOTSTARTED", "NOT_STARTED"
+];
 
-    const upcomingStatuses = ["NS","NOT STARTED","SCHEDULED","TBD","TIMED"];
+function isUpcomingMatch(info) {
+    const status = String(info.status || "").toUpperCase();
 
-    let filtered = events.filter(row => {
-        const x = row.info;
-        const status = String(x.status || "").toUpperCase();
+    const hasValidDate =
+        info.date instanceof Date &&
+        !Number.isNaN(info.date.getTime());
 
-        const hasValidDate =
-            x.date instanceof Date && !Number.isNaN(x.date.getTime());
+    const futureDate = hasValidDate && info.date.getTime() > now;
 
-        const hasNotStarted = hasValidDate && x.date.getTime() > now;
-        const isScheduled = upcomingStatuses.includes(status);
+    return !info.live &&
+        !info.finished &&
+        !info.cancelled &&
+        (futureDate || upcomingStatuses.includes(status));
+}
 
-        if (currentCategory === "all") return !x.cancelled;
-        if (currentCategory === "upcoming") {
-            return !x.live && !x.finished && !x.cancelled &&
-                (hasNotStarted || isScheduled);
-        }
-        if (currentCategory === "live") return x.live;
-        if (currentCategory === "finished") return x.finished;
+let filtered = events.filter(row => {
+    const x = row.info;
 
-        return false;
-    });
+    if (currentCategory === "all") {
+        return x.live || isUpcomingMatch(x);
+    }
+
+    if (currentCategory === "upcoming") {
+        return isUpcomingMatch(x);
+    }
+
+    if (currentCategory === "live") {
+        return x.live && !x.finished;
+    }
+
+    if (currentCategory === "finished") {
+        return x.finished;
+    }
+
+    return false;
+});
 
     if (searchQuery) {
         filtered = filtered.filter(row => {

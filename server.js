@@ -121,7 +121,10 @@ async function handleSportScore(url, res, endpoint) {
         src: 'joskevbets.github.io'
     });
 
-    const allowedParams = ['id', 'slug', 'limit', 'stat'];
+    const allowedParams = [
+    'id', 'slug', 'limit', 'stat',
+    'date', 'status', 'competition', 'team'
+];
 
     for (const name of allowedParams) {
         const value = url.searchParams.get(name);
@@ -197,9 +200,11 @@ async function handleSportScore(url, res, endpoint) {
     }
 
     try {
-        const data = await fetchSportScore(
-            `/api/widget/${endpoint}/?${params.toString()}`
-        );
+       const sportScorePath = endpoint === 'fixtures'
+    ? `/api/v1/fixtures/?${params.toString()}`
+    : `/api/widget/${endpoint}/?${params.toString()}`;
+
+const data = await fetchSportScore(sportScorePath);
 
         SPORTScore_CACHE.set(cacheKey, {
             time: Date.now(),
