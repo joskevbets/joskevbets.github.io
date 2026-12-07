@@ -1568,7 +1568,7 @@ const SPORTS_API_BASE = "https://joskevbets-github-io.onrender.com";
 
 let supabaseClient = null;
 let currentSport = "football";
-let currentCategory = "all";
+let currentCategory = "upcoming";
 let currentDate = new Date();
 let allEvents = [];
 let refreshTimer = null;
@@ -2045,11 +2045,12 @@ function getEventInfo(item) {
         date
     };
 }
-
 function renderEvents() {
     const container = document.getElementById("matchesContainer");
 
     if (!container) return;
+
+    const now = Date.now();
 
     const events = allEvents.map((item, index) => ({
         item,
@@ -2057,32 +2058,61 @@ function renderEvents() {
         info: getEventInfo(item)
     }));
 
+    // Only matches that have not started and are scheduled.
+    const upcomingStatuses = [
+        "NS",
+        "NOT STARTED",
+        "SCHEDULED",
+        "TBD"
+    ];
+
     const filtered = events.filter(row => {
-        const info = row.info;
+        const x = row.info;
+        const status = String(x.status || "").toUpperCase();
+
+        const hasValidDate =
+            x.date instanceof Date &&
+            !Number.isNaN(x.date.getTime());
+
+        const hasNotStarted =
+            hasValidDate &&
+            x.date.getTime() > now;
+
+        const isScheduled =
+            upcomingStatuses.includes(status);
+
+        if (currentCategory === "upcoming" ||
+            currentCategory === "all") {
+            return hasNotStarted &&
+                   isScheduled &&
+                   !x.live &&
+                   !x.finished;
+        }
 
         if (currentCategory === "live") {
-            return info.live;
+            return x.live;
         }
 
         if (currentCategory === "finished") {
-            return info.finished;
+            return x.finished;
         }
 
-        if (currentCategory === "upcoming") {
-            return !info.live && !info.finished;
-        }
-
-        return true;
+        return false;
     });
 
-    if (!filtered.length) {
-        container.innerHTML =
-            `<div class="data-message">
-                No ${currentCategory === "all" ? "" : currentCategory + " "}
-                fixtures found for ${currentSport.toUpperCase()}
-                on ${dateString(currentDate)}.
-            </div>`;
+    // Sort upcoming matches by kickoff time.
+    filtered.sort((a, b) =>
+        a.info.date.getTime() - b.info.date.getTime()
+    );
 
+    if (!filtered.length) {
+        container.innerHTML = `
+            <div class="data-message">
+                No upcoming matches available.
+                <br><br>
+                Check another date or refresh the fixtures.
+            </div>
+        `;
         return;
     }
 
@@ -2090,7 +2120,6 @@ function renderEvents() {
 
     container.innerHTML = filtered.map(row => {
         const x = row.info;
-
         const leagueBreak = x.league !== lastLeague;
 
         lastLeague = x.league;
@@ -2103,7 +2132,7 @@ function renderEvents() {
                         ${escapeHTML(x.league)}
                     </div>
                     <div class="league-break-right">
-                        ${x.live ? "Live" : x.finished ? "Finished" : "Fixtures"}
+                        Upcoming
                     </div>
                 </div>
             ` : ""}
@@ -2127,16 +2156,16 @@ function renderEvents() {
                         ${escapeHTML(x.awayName)}
                     </div>
 
-                    <div class="score-value ${x.live ? "live" : ""}">
-                        ${x.homeScore === null ? "—" : escapeHTML(x.homeScore)}
+                    <div class="score-value status">
+                        HOME
                     </div>
 
-                    <div class="score-value ${x.live ? "live" : ""}">
-                        ${x.awayScore === null ? "—" : escapeHTML(x.awayScore)}
+                    <div class="score-value status">
+                        AWAY
                     </div>
 
-                    <div class="score-value status ${x.live ? "live" : ""}">
-                        ${escapeHTML(x.status)}
+                    <div class="score-value status">
+                        NS
                     </div>
                 </div>
             </article>
