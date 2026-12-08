@@ -266,6 +266,22 @@ a{
     -webkit-user-drag:none;
 }
 
+/* Match the original backup's reserved sport-icon slots. */
+.sports-navigation .sport{
+    border:0;
+    padding:0;
+    text-decoration:none;
+    cursor:pointer;
+    background:transparent;
+}
+.sports-navigation .sport.more-sport{
+    background:#202f3c;
+}
+.sports-navigation .sport:focus-visible{
+    outline:2px solid #ffd400;
+    outline-offset:-3px;
+}
+
 .more-sport{
     min-width:56px;
     background:#202f3c;
@@ -308,6 +324,16 @@ a{
     flex-shrink:0;
 
     white-space:nowrap;
+
+    /* Keep the category controls integrated into the dark header */
+    appearance:none;
+    -webkit-appearance:none;
+    border:0;
+    border-radius:0;
+    padding:0;
+    background:transparent;
+    box-shadow:none;
+    cursor:pointer;
 
     color:#bbc4ca;
 
@@ -1467,23 +1493,54 @@ body {
         <button
             class="header-icon"
             onclick="searchMatches()"
+            aria-label="Search"
         >
             <i class="fa-solid fa-magnifying-glass"></i>
         </button>
 
-        <button class="header-icon" onclick="refreshMatches(true)" aria-label="Refresh fixtures"><i class="fa-solid fa-rotate"></i></button>
+        <button
+            class="header-icon"
+            onclick="showInfo('Notifications','Your notifications will appear here.')"
+            aria-label="Notifications"
+        >
+            <i class="fa-regular fa-bell"></i>
+        </button>
 
     </header>
 
 
     <!-- SPORTS NAV -->
 
-    <nav class="sports-navigation" aria-label="Sports">
-        <button class="sport active" data-sport="football" aria-pressed="true" onclick="changeSport('football')"><div class="sport-icon"><img src="icons/soccer.png" alt=""></div><div>Soccer</div></button>
-        <button class="sport" data-sport="basketball" aria-pressed="false" onclick="changeSport('basketball')"><div class="sport-icon"><i class="fa-solid fa-basketball" style="font-size:25px"></i></div><div>Basketball</div></button>
-        <button class="sport" data-sport="cricket" aria-pressed="false" onclick="changeSport('cricket')"><div class="sport-icon"><i class="fa-solid fa-baseball-bat-ball" style="font-size:25px"></i></div><div>Cricket</div></button>
-        <button class="sport" data-sport="tennis" aria-pressed="false" onclick="changeSport('tennis')"><div class="sport-icon"><i class="fa-solid fa-table-tennis-paddle-ball" style="font-size:25px"></i></div><div>Tennis</div></button>
-        <button class="sport more-sport" onclick="openMenu()"><div class="sport-icon"><i class="fa-solid fa-ellipsis"></i></div><div>More</div></button>
+    <nav class="sports-navigation" aria-label="Sports and games">
+        <button class="sport active" data-sport="football" aria-pressed="true" onclick="changeSport('football')">
+            <div class="sport-icon"><img src="icons/soccer.png" alt="" draggable="false"></div>
+            <div>Soccer</div>
+        </button>
+
+        <button class="sport" data-sport="basketball" aria-pressed="false" onclick="changeSport('basketball')">
+            <div class="sport-icon"><img src="icons/ligi-bigi.png" alt="" draggable="false"></div>
+            <div>Ligi Bigi</div>
+        </button>
+
+        <button class="sport" data-sport="cricket" aria-pressed="false" onclick="changeSport('cricket')">
+            <div class="sport-icon"><img src="icons/virtuals.png" alt="" draggable="false"></div>
+            <div>Virtuals</div>
+        </button>
+
+        <a href="./aviator.html" class="sport">
+            <div class="sport-icon"><img src="icons/aviator.png" alt="" draggable="false"></div>
+            <div>Aviator</div>
+        </a>
+
+        <button class="sport" onclick="openMenu()">
+            <div class="sport-icon"><img src="icons/crash-games.png" alt="" draggable="false"></div>
+            <div>Crash Games</div>
+        </button>
+
+        <button class="sport more-sport" onclick="openMenu()">
+            <div class="sport-icon"><img src="icons/more.png" alt="" draggable="false"></div>
+            <div>More</div>
+        </button>
     </nav>
 
     <!-- FIXED CATEGORY BAR -->
