@@ -2704,36 +2704,119 @@ function toggleMatchMarkets(matchId, button) {
 }
 
 function marketLabel(market) {
-    return market.name || market.label || market.title || market.key || market.type || "Other market";
+    return market.name || market.label || market.title || market.key ||
+        market.type || market.market_name || market.market || "Other market";
+}
+
+// SportScore/provider responses can nest markets under match, odds, or bookmaker objects.
+// Collect only explicit market/bet arrays so unrelated match statistics are not shown as odds.
+function collectOddsMarkets(matchData) {
+    const found = [];
+    const seenObjects = new Set();
+    const marketKeys = new Set(["markets", "bets", "market_list"]);
+
+    function walk(value, depth) {
+        if (!value || typeof value !== "object" || depth > 8 || seenObjects.has(value)) return;
+        seenObjects.add(value);
+        if (Array.isArray(value)) {
+            value.forEach(item => walk(item, depth + 1));
+            return;
+        }
+        Object.entries(value).forEach(([key, child]) => {
+            const normalizedKey = key.toLowerCase();
+            if (marketKeys.has(normalizedKey) && Array.isArray(child)) {
+                child.forEach(market => {
+                    if (market && typeof market === "object") found.push(market);
+                });
+            }
+            if (child && typeof child === "object") walk(child, depth + 1);
+        });
+    }
+
+    walk(matchData, 0);
+    const unique = new Map();
+    found.forEach(market => {
+        const key = `${String(market.id || market.key || market.type || market.name || market.label || "market").toLowerCase()}|${marketLabel(market).toLowerCase()}`;
+        if (!unique.has(key)) unique.set(key, market);
+        else {
+            // Merge duplicate market entries so prices from multiple bookmakers are not lost.
+            const old = unique.get(key);
+            const merged = { ...old, ...market };
+            ["rows", "outcomes", "selections", "values", "options"].forEach(field => {
+                if (Array.isArray(old[field]) || Array.isArray(market[field])) {
+                    merged[field] = [
+                        ...(Array.isArray(old[field]) ? old[field] : []),
+                        ...(Array.isArray(market[field]) ? market[field] : [])
+                    ];
+                }
+            });
+            unique.set(key, merged);
+        }
+    });
+    return [...unique.values()];
 }
 
 function marketOutcomes(market) {
     const outcomes = [];
-    const rows = Array.isArray(market.rows) ? market.rows : [];
+    const add = (label, rawPrice) => {
+        const price = Number(rawPrice);
+        if (label !== undefined && label !== null && String(label).trim() && Number.isFinite(price) && price > 1) {
+            outcomes.push({ label: String(label).trim(), price });
+        }
+    };
+    const readOutcome = item => {
+        if (item === null || item === undefined) return;
+        if (typeof item !== "object") return;
+        const label = item.name || item.outcome || item.label || item.selection ||
+            item.value_name || item.handicap || item.total || item.header || item.team;
+        const price = item.odds ?? item.odd ?? item.price ?? item.value ??
+            item.rate ?? item.coefficient ?? item.decimal;
+        if (label !== undefined && price !== undefined) add(label, price);
+        else if (label === undefined) {
+            Object.entries(item).forEach(([key, value]) => {
+                if (["company", "bookmaker", "id", "name", "key", "type", "label", "market"].includes(key.toLowerCase())) return;
+                if (typeof value !== "object") add(key.replace(/[_-]/g, " "), value);
+            });
+        }
+    };
+
+    const rows = [market.rows, market.outcomes, market.selections, market.values, market.options]
+        .find(Array.isArray) || [];
     rows.forEach(row => {
         if (!row || typeof row !== "object") return;
-
         if (["home", "draw", "away"].some(key => row[key] !== undefined)) {
-            [["Home", row.home], ["Draw", row.draw], ["Away", row.away]].forEach(([label, price]) => {
-                const n = Number(price);
-                if (Number.isFinite(n) && n > 1) outcomes.push({label, price:n});
+            [["Home", row.home], ["Draw", row.draw], ["Away", row.away]].forEach(([label, value]) => {
+                if (value && typeof value === "object") add(label, value.odds ?? value.price ?? value.value);
+                else add(label, value);
             });
             return;
         }
+        readOutcome(row);
+    });
 
-        const label = row.name || row.outcome || row.label || row.selection || row.value_name || row.handicap || row.total;
-        const price = row.odds ?? row.odd ?? row.price ?? row.value ?? row.rate ?? row.coefficient;
-        const n = Number(price);
-        if (label !== undefined && Number.isFinite(n) && n > 1) {
-            outcomes.push({label:String(label), price:n});
-            return;
-        }
-
-        Object.entries(row).forEach(([key, value]) => {
-            if (["company", "bookmaker", "id", "name", "key", "type", "label"].includes(key.toLowerCase())) return;
-            const v = Number(value);
-            if (Number.isFinite(v) && v > 1) outcomes.push({label:key.replace(/[_-]/g, " "), price:v});
+    // Some providers return a direct outcome-price map instead of rows.
+    const direct = market.odds || market.prices || market.outcome_odds;
+    if (direct && typeof direct === "object" && !Array.isArray(direct)) {
+        Object.entries(direct).forEach(([label, value]) => {
+            if (value && typeof value === "object") readOutcome({ label, ...value });
+            else add(label, value);
         });
+    } else if (Array.isArray(direct)) {
+        direct.forEach(readOutcome);
+    }
+
+    // Bookmaker-specific market rows are combined and the best genuine price is retained.
+    const bookmakers = market.bookmakers || market.providers || [];
+    if (Array.isArray(bookmakers)) bookmakers.forEach(bookmaker => {
+        const bookmakerRows = bookmaker?.rows || bookmaker?.outcomes || bookmaker?.selections || [];
+        if (Array.isArray(bookmakerRows)) bookmakerRows.forEach(readOutcome);
+        const bookmakerOdds = bookmaker?.odds || bookmaker?.prices;
+        if (bookmakerOdds && typeof bookmakerOdds === "object") {
+            Object.entries(bookmakerOdds).forEach(([label, value]) => {
+                if (value && typeof value === "object") readOutcome({ label, ...value });
+                else add(label, value);
+            });
+        }
     });
 
     const best = new Map();
@@ -2745,17 +2828,21 @@ function marketOutcomes(market) {
 }
 
 function renderAllMarkets(matchId, matchData, panel) {
-    const markets = matchData?.match?.odds?.markets || matchData?.odds?.markets || matchData?.markets || [];
-    if (!Array.isArray(markets) || !markets.length) {
-        panel.innerHTML = '<div class="market-unavailable">No additional markets are available for this match.</div>';
+    const markets = collectOddsMarkets(matchData);
+    if (!markets.length) {
+        panel.innerHTML = '<div class="market-unavailable">The provider did not return additional priced markets for this match.</div>';
         panel.dataset.loaded = "true";
         return;
     }
 
+    const rendered = new Set();
     const sections = markets.map(market => {
         const title = marketLabel(market);
         const outcomes = marketOutcomes(market);
         if (!outcomes.length) return "";
+        const marketKey = title.toLowerCase();
+        if (rendered.has(marketKey)) return "";
+        rendered.add(marketKey);
         return `<section class="market-group">
             <div class="market-group-title">${escapeHTML(title)}</div>
             <div class="market-outcomes">
@@ -2774,7 +2861,7 @@ function renderAllMarkets(matchId, matchData, panel) {
         </section>`;
     }).join("");
 
-    panel.innerHTML = sections || '<div class="market-unavailable">Markets were returned, but no usable prices were found.</div>';
+    panel.innerHTML = sections || '<div class="market-unavailable">Markets were returned, but no valid decimal prices were found.</div>';
     panel.dataset.loaded = "true";
 
     selectedBets.forEach(bet => {
@@ -2796,24 +2883,24 @@ async function loadAllMarkets(matchId, panel) {
 }
 
 function getBest1X2Prices(matchData) {
-    const markets = matchData?.match?.odds?.markets;
-    if (!Array.isArray(markets)) return null;
+    const markets = collectOddsMarkets(matchData);
+    const market = markets.find(item => {
+        const key = String(item.key || item.type || item.name || item.label || "").toLowerCase();
+        return /(^|[^a-z])(1x2|3way|match result|match winner|full.?time result)([^a-z]|$)/i.test(key);
+    });
+    if (!market) return null;
 
-    const market = markets.find(item =>
-        String(item.key || "").toLowerCase() === "1x2" ||
-        String(item.type || "").toLowerCase() === "3way"
-    );
-    if (!market || !Array.isArray(market.rows) || !market.rows.length) return null;
-
+    const outcomes = marketOutcomes(market);
     const best = { home: null, draw: null, away: null };
-    for (const row of market.rows) {
-        for (const outcome of ["home", "draw", "away"]) {
-            const price = Number(row[outcome]);
-            if (Number.isFinite(price) && price > 1 && (!best[outcome] || price > best[outcome].price)) {
-                best[outcome] = { price, company: row.company || "Bookmaker" };
-            }
+    outcomes.forEach(item => {
+        const label = item.label.toLowerCase();
+        const key = /^(home|1|1st|home win)$/.test(label) ? "home" :
+            /^(draw|x|tie)$/.test(label) ? "draw" :
+            /^(away|2|2nd|away win)$/.test(label) ? "away" : null;
+        if (key && (!best[key] || item.price > best[key].price)) {
+            best[key] = { price: item.price, company: market.company || market.bookmaker || "SportScore" };
         }
-    }
+    });
     return best.home || best.draw || best.away ? best : null;
 }
 
