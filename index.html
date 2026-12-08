@@ -4,569 +4,1888 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+
 <meta name="theme-color" content="#111c28">
-<title>JOSKEV SPORTS — Live Scores</title>
+
+<title>JOSKEV BETS — Home</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
 
-html,body{
-    width:100%;height:100%;min-height:100%;overflow:hidden;
-    background:#111c28;color:#fff;
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,
+body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#111c28;
+    color:#fff;
     font-family:"Roboto",Arial,sans-serif;
     -webkit-font-smoothing:antialiased;
 }
 
-button,input{font-family:inherit}
-button{border:0;cursor:pointer}
-a{color:inherit;text-decoration:none}
+button,
+input{
+    font-family:inherit;
+}
+
+button{
+    border:0;
+}
+
+a{
+    color:inherit;
+    text-decoration:none;
+}
+
+
+/* =========================================================
+   APP
+========================================================= */
 
 .app{
-    width:100%;max-width:500px;height:100vh;height:100dvh;
-    min-height:0;margin:auto;position:relative;
-    background:#111c28;overflow:hidden;
+    width:100%;
+    max-width:500px;
+    height:100vh;
+    margin:auto;
+    position:relative;
+    background:#111c28;
+    overflow:hidden;
 }
+
+
+/* =========================================================
+   FIXED HEADER AREA
+   EVERYTHING ABOVE MATCHES STAYS HERE
+========================================================= */
 
 .fixed-top{
-    position:absolute;top:0;left:0;right:0;
-    z-index:3000;background:#111c28;
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    z-index:3000;
+    background:#111c28;
 }
 
-/* TOP BAR */
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
 .topbar{
-    height:55px;display:flex;align-items:center;
-    padding:0 10px;background:#121d29;
+    height:55px;
+
+    display:flex;
+    align-items:center;
+
+    padding:0 10px;
+
+    background:#121d29;
+
     border-bottom:1px solid #1d2a36;
 }
 
 .menu-button{
-    width:27px;height:28px;display:flex;
-    align-items:center;justify-content:center;
-    background:none;color:#c8d0d5;font-size:18px;
+    width:27px;
+    height:28px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:none;
+
+    color:#c8d0d5;
+
+    font-size:18px;
 }
 
 .logo{
-    flex:1;margin-left:7px;display:flex;
-    align-items:baseline;gap:4px;color:#ffd400;
-    font-size:20px;font-weight:800;letter-spacing:-.8px;
-    line-height:1;text-shadow:1px 1px 0 #183a75;
+    flex:1;
+
+    margin-left:7px;
+
+    display:flex;
+    align-items:baseline;
+    gap:4px;
+
+    color:#ffd400;
+
+    font-size:20px;
+    font-weight:800;
+
+    letter-spacing:-.8px;
+    line-height:1;
+    text-shadow:1px 1px 0 #183a75;
 }
 
 .logo-bets{
-    color:#fff;font-size:13px;font-weight:800;
-    letter-spacing:.5px;text-shadow:1px 1px 0 #183a75;
+    color:#ffffff;
+    font-size:13px;
+    font-weight:800;
+    letter-spacing:.5px;
+    text-shadow:1px 1px 0 #183a75;
+}
+
+.deposit-button{
+    height:35px;
+    min-width:91px;
+
+    padding:0 12px;
+
+    border-radius:10px;
+
+    background:#ffd400;
+    color:#111;
+
+    font-size:13px;
+    font-weight:500;
 }
 
 .auth-header-actions{
-    display:flex;align-items:center;gap:7px;flex-shrink:0;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-shrink:0;
 }
 
 .auth-header-button{
-    height:35px;min-width:61px;padding:0 10px;
-    display:inline-flex;align-items:center;justify-content:center;
-    border-radius:10px;background:#ffd400;color:#111;
-    font-size:12px;font-weight:700;white-space:nowrap;
+    height:35px;
+    min-width:61px;
+    padding:0 10px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:10px;
+    background:#ffd400;
+    color:#111;
+    font-size:12px;
+    font-weight:700;
+    text-decoration:none;
+    white-space:nowrap;
 }
 
-.auth-header-button.register{background:#168b55;color:#fff}
+.auth-header-button.register{
+    background:#168b55;
+    color:#fff;
+}
 
 .header-icon{
-    width:29px;height:32px;margin-left:3px;
-    display:flex;align-items:center;justify-content:center;
-    background:none;color:#edf0f2;font-size:20px;
+    width:29px;
+    height:32px;
+
+    margin-left:3px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:none;
+
+    color:#edf0f2;
+
+    font-size:20px;
 }
 
-/* SPORTS NAVIGATION */
+
+/* =========================================================
+   SPORTS NAVIGATION
+========================================================= */
+
 .sports-navigation{
-    height:68px;display:flex;overflow-x:auto;overflow-y:hidden;
-    background:#192633;scrollbar-width:none;
+    height:68px;
+
+    display:flex;
+
+    overflow-x:auto;
+    overflow-y:hidden;
+
+    background:#192633;
+
+    scrollbar-width:none;
 }
-.sports-navigation::-webkit-scrollbar{display:none}
+
+.sports-navigation::-webkit-scrollbar{
+    display:none;
+}
 
 .sport{
-    min-width:82px;height:68px;flex-shrink:0;
-    display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:3px;color:#737f89;
-    font-size:11px;font-weight:400;background:transparent;
+    min-width:82px;
+    height:68px;
+
+    flex-shrink:0;
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+
+    gap:3px;
+
+    color:#737f89;
+
+    font-size:11px;
+    font-weight:400;
 }
 
-.sport.active,.sport[aria-pressed="true"]{
-    color:#fff;font-weight:600;
+.sport.active{
+    color:#fff;
+    font-weight:600;
 }
 
 .sport-icon{
-    height:31px;width:100%;display:flex;
-    align-items:center;justify-content:center;
+    height:31px;
+    width:100%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
 }
 
 .sport-icon img{
-    display:block;width:auto;max-width:48px;height:31px;
-    max-height:31px;object-fit:contain;object-position:center;
-    user-select:none;-webkit-user-drag:none;
+    display:block;
+    width:auto;
+    max-width:48px;
+    height:31px;
+    max-height:31px;
+    object-fit:contain;
+    object-position:center;
+    user-select:none;
+    -webkit-user-drag:none;
 }
 
-.more-sport{min-width:56px;background:#202f3c}
+.more-sport{
+    min-width:56px;
+    background:#202f3c;
+}
 
-/* CATEGORY BAR */
+
+/* =========================================================
+   FIXED CATEGORY BAR
+========================================================= */
+
 .category-tabs{
-    height:49px;display:flex;align-items:center;gap:25px;
-    padding:0 21px;overflow-x:auto;background:#111c28;
+    height:49px;
+
+    display:flex;
+    align-items:center;
+
+    gap:25px;
+
+    padding:0 21px;
+
+    overflow-x:auto;
+
+    background:#111c28;
+
     scrollbar-width:none;
 }
-.category-tabs::-webkit-scrollbar{display:none}
+
+.category-tabs::-webkit-scrollbar{
+    display:none;
+}
 
 .category-tab{
-    height:49px;display:flex;align-items:center;
-    position:relative;flex-shrink:0;white-space:nowrap;
-    color:#bbc4ca;font-size:13px;font-weight:400;background:none;
+    height:49px;
+
+    display:flex;
+    align-items:center;
+
+    position:relative;
+
+    flex-shrink:0;
+
+    white-space:nowrap;
+
+    color:#bbc4ca;
+
+    font-size:13px;
+    font-weight:400;
 }
 
-.category-tab.active{color:#fff;font-weight:600}
+.category-tab.active{
+    color:#fff;
+    font-weight:600;
+}
 
 .category-tab.active:after{
-    content:"";position:absolute;left:0;right:0;bottom:1px;
-    height:2px;background:#84c818;
+    content:"";
+
+    position:absolute;
+
+    left:0;
+    right:0;
+    bottom:1px;
+
+    height:2px;
+
+    background:#84c818;
 }
 
-/* FILTER BAR */
+
+/* =========================================================
+   FIXED FILTER BAR
+========================================================= */
+
 .filters{
-    height:43px;display:flex;align-items:center;gap:6px;
-    padding:0 20px;overflow-x:auto;background:#111c28;
+    height:43px;
+
+    display:flex;
+    align-items:center;
+
+    gap:6px;
+
+    padding:0 20px;
+
+    overflow-x:auto;
+
+    background:#111c28;
+
     scrollbar-width:none;
 }
-.filters::-webkit-scrollbar{display:none}
+
+.filters::-webkit-scrollbar{
+    display:none;
+}
 
 .filter{
-    height:27px;flex-shrink:0;padding:0 10px;
-    display:flex;align-items:center;border-radius:15px;
-    background:#243441;color:#e7ebed;font-size:10px;font-weight:500;
-}
-.filter i{margin-right:4px;font-size:8px}
+    height:27px;
 
-/* SCROLL AREA */
+    flex-shrink:0;
+
+    padding:0 10px;
+
+    display:flex;
+    align-items:center;
+
+    border-radius:15px;
+
+    background:#243441;
+
+    color:#e7ebed;
+
+    font-size:10px;
+    font-weight:500;
+}
+
+.filter i{
+    margin-right:4px;
+    font-size:8px;
+}
+
+.filter-arrow{
+    margin-left:5px;
+    font-size:8px;
+}
+
+
+/* =========================================================
+   SCROLL AREA
+========================================================= */
+
 .scroll-area{
-    position:absolute;top:215px;left:0;right:0;
-    bottom:calc(102px + env(safe-area-inset-bottom,0px));
-    overflow-y:auto;overflow-x:hidden;padding-bottom:12px;
-    background:#111c28;-webkit-overflow-scrolling:touch;
-    overscroll-behavior-y:contain;scrollbar-width:none;
-}
-.scroll-area::-webkit-scrollbar{display:none}
-.soccer-list{width:100%}
+    position:absolute;
 
-/* MATCH COLUMN HEADINGS */
+    top:215px;
+    left:0;
+    right:0;
+    bottom:68px;
+
+    overflow-y:auto;
+    overflow-x:hidden;
+
+    background:#111c28;
+
+    -webkit-overflow-scrolling:touch;
+
+    scrollbar-width:none;
+}
+
+.scroll-area::-webkit-scrollbar{
+    display:none;
+}
+
+
+/* =========================================================
+   SOCCER LIST
+========================================================= */
+
+.soccer-list{
+    width:100%;
+}
+
+
+/* =========================================================
+   ODDS HEADER
+========================================================= */
+
 .odds-heading{
-    display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 52px;
-    gap:6px;padding:4px 20px 2px;color:#9eaab2;
-    font-size:9px;font-weight:400;
-}
-.odds-heading div:not(:first-child){text-align:center}
+    display:grid;
 
-/* MATCH CARDS */
-.match{padding:6px 20px 5px;background:#111c28}
+    grid-template-columns:
+        minmax(0,1fr)
+        52px
+        52px
+        52px;
+
+    gap:6px;
+
+    padding:4px 20px 2px;
+
+    color:#9eaab2;
+
+    font-size:9px;
+    font-weight:400;
+}
+
+.odds-heading div:not(:first-child){
+    text-align:center;
+}
+
+
+/* =========================================================
+   MATCH
+========================================================= */
+
+.match{
+    padding:6px 20px 5px;
+
+    background:#111c28;
+}
 
 .match-info{
-    display:grid;grid-template-columns:minmax(0,1fr) auto;
-    align-items:center;gap:7px;
+    display:grid;
+
+    grid-template-columns:
+        minmax(0,1fr)
+        auto;
+
+    align-items:center;
+
+    gap:7px;
 }
 
 .league{
-    color:#b7c0c6;font-size:10.5px;font-weight:400;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    color:#b7c0c6;
+
+    font-size:10.5px;
+    font-weight:400;
+
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
 }
-.league i{margin-right:2px;font-size:9px}
+
+.league i{
+    margin-right:2px;
+    font-size:9px;
+}
 
 .match-time{
-    color:#b9c2c8;font-size:10.5px;
-    font-weight:400;white-space:nowrap;
+    color:#b9c2c8;
+
+    font-size:10.5px;
+    font-weight:400;
+
+    white-space:nowrap;
 }
 
+
+/* =========================================================
+   TEAMS + ODDS
+========================================================= */
+
 .match-row{
-    margin-top:4px;display:grid;
-    grid-template-columns:minmax(0,1fr) 52px 52px 52px;
-    gap:6px;align-items:center;
+    margin-top:4px;
+
+    display:grid;
+
+    grid-template-columns:
+        minmax(0,1fr)
+        52px
+        52px
+        52px;
+
+    gap:6px;
+
+    align-items:center;
 }
 
 .teams{
-    color:#f0f2f3;font-size:13px;
-    line-height:1.38;font-weight:500;
+    color:#f0f2f3;
+
+    font-size:13px;
+    line-height:1.38;
+
+    font-weight:500;
 }
 
-.score-value{
-    height:36px;display:flex;align-items:center;
-    justify-content:center;border-radius:19px;
-    background:#263746;color:#f1f3f4;
-    font-size:12px;font-weight:700;white-space:nowrap;
+
+/* =========================================================
+   ODDS BUTTON
+========================================================= */
+
+.odd{
+    height:36px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    border-radius:19px;
+
+    background:#263746;
+
+    color:#f1f3f4;
+
+    font-size:12.5px;
+    font-weight:700;
+
+    transition:
+        transform .1s,
+        background .1s;
 }
 
-.score-value.live{color:#9be13b}
-.score-value.status{background:#1b2a36;color:#b9c2c8;font-size:9px;font-weight:600}
-.score-value.status.live{color:#9be13b}
-
-/* SPORTScore 1X2 ODDS */
-.match-odds{
-    margin:6px 0 2px;display:grid;
-    grid-template-columns:42px repeat(3,minmax(0,1fr));
-    gap:6px;align-items:center;
-}
-.odds-market-label{
-    color:#9eaab2;font-size:9px;font-weight:700;text-align:left;
-}
-.odds-price{
-    min-width:0;min-height:34px;padding:3px 2px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    border-radius:7px;background:#1b2c39;color:#ffd400;
-    font-size:12px;font-weight:700;line-height:1.1;
-}
-.odds-price small{
-    max-width:100%;margin-top:3px;overflow:hidden;
-    color:#aeb9c0;font-size:7px;font-weight:400;
-    text-overflow:ellipsis;white-space:nowrap;
-}
-.odds-price.loading{color:#aeb9c0;font-size:9px;font-weight:500}
-.odds-price.unavailable{color:#aeb9c0;font-size:9px;font-weight:500}
-.odds-load-button{
-    width:100%;min-height:34px;border-radius:7px;
-    background:#1b2c39;color:#9be13b;font-size:9px;font-weight:600;
+.odd:active{
+    transform:scale(.96);
 }
 
-.match+.match{border-top:1px solid rgba(255,255,255,.018)}
-
-/* MATCH DETAILS BUTTON */
-.match-details-button{
-    display:block;margin:7px 0 2px auto;padding:5px 9px;
-    border-radius:5px;background:#1b2c39;color:#9be13b;
-    font-size:10px;font-weight:600;
+.odd.selected{
+    background:#ffd400;
+    color:#111;
+    box-shadow:0 0 0 1px rgba(255,212,0,.25);
 }
 
-/* LEAGUE BREAK */
+
+/* =========================================================
+   MARKET FOOT
+========================================================= */
+
+.market-foot{
+    height:21px;
+
+    margin-top:1px;
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.market-icon{
+    width:15px;
+    height:15px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    color:#e0e4e6;
+
+    font-size:9px;
+}
+
+.market-count{
+    color:#82c817;
+
+    font-size:10.5px;
+    font-weight:500;
+}
+
+
+/* =========================================================
+   SMALL DIVIDER
+========================================================= */
+
+.match + .match{
+    border-top:1px solid rgba(255,255,255,.018);
+}
+
+
+/* =========================================================
+   LEAGUE BREAK
+========================================================= */
+
 .league-break{
-    min-height:29px;display:flex;align-items:center;
-    justify-content:space-between;padding:0 20px;
-    background:#121e2a;border-top:1px solid rgba(255,255,255,.025);
+    height:29px;
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+
+    padding:0 20px;
+
+    background:#121e2a;
+
+    border-top:1px solid rgba(255,255,255,.025);
     border-bottom:1px solid rgba(255,255,255,.025);
 }
 
-.league-break-left{color:#b9c2c7;font-size:10px;font-weight:500}
-.league-break-left i{margin-right:3px;font-size:9px}
-.league-break-right{color:#74828c;font-size:8px}
+.league-break-left{
+    color:#b9c2c7;
 
-/* MESSAGES */
-.data-message{
-    margin:14px 20px;padding:12px;border-radius:5px;
-    background:#172532;color:#aab6be;font-size:11px;
-    line-height:1.5;text-align:center;
+    font-size:10px;
+    font-weight:500;
 }
 
-.refresh-note{
-    color:#788690;font-size:8px;
-    text-align:center;padding:8px 20px 12px;
+.league-break-left i{
+    margin-right:3px;
+    font-size:9px;
 }
 
-/* BOTTOM NAVIGATION */
+.league-break-right{
+    color:#74828c;
+
+    font-size:8px;
+}
+
+
+/* =========================================================
+   MORE MARKETS
+========================================================= */
+
+.more-markets{
+    padding:7px 20px 8px;
+}
+
+.more-title{
+    margin-bottom:5px;
+
+    color:#c8d0d4;
+
+    font-size:10px;
+    font-weight:600;
+}
+
+.market-pills{
+    display:flex;
+    gap:5px;
+
+    overflow-x:auto;
+
+    scrollbar-width:none;
+}
+
+.market-pills::-webkit-scrollbar{
+    display:none;
+}
+
+.market-pill{
+    min-width:86px;
+
+    padding:5px 6px;
+
+    background:#1a2935;
+
+    border-radius:4px;
+
+    text-align:center;
+}
+
+.market-pill-name{
+    color:#788690;
+    font-size:7px;
+}
+
+.market-pill-value{
+    margin-top:2px;
+
+    color:#e5e8ea;
+
+    font-size:9px;
+    font-weight:600;
+}
+
+
+/* =========================================================
+   DEMO NOTICE
+========================================================= */
+
+.demo-notice{
+    margin:7px 20px 13px;
+
+    padding:6px 8px;
+
+    border-radius:4px;
+
+    background:#172532;
+
+    color:#73818b;
+
+    text-align:center;
+
+    font-size:7.5px;
+
+    line-height:1.35;
+}
+
+
+/* =========================================================
+   BOTTOM NAV
+========================================================= */
+
 .bottom-navigation{
-    position:absolute;left:0;right:0;bottom:0;z-index:4000;
-    height:calc(68px + env(safe-area-inset-bottom,0px));
-    padding-bottom:env(safe-area-inset-bottom,0px);
-    display:grid;grid-template-columns:repeat(5,1fr);
-    background:#131f2b;border-top:1px solid #202e3a;
+    position:absolute;
+
+    left:0;
+    right:0;
+    bottom:0;
+
+    z-index:4000;
+
+    height:68px;
+
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+
+    background:#131f2b;
+
+    border-top:1px solid #202e3a;
 }
 
 .bottom-item{
-    position:relative;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:3px;
-    background:none;color:#a8b1b8;font-size:10.5px;
-    font-weight:400;cursor:pointer;
-}
-.bottom-item.active{color:#78c414}
-.bottom-icon{font-size:16px;line-height:16px}
+    position:relative;
 
-/* SIDE MENU */
-.menu-overlay{
-    position:fixed;inset:0;z-index:7000;
-    display:none;background:rgba(0,0,0,.68);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+
+    gap:3px;
+
+    background:none;
+
+    color:#a8b1b8;
+
+    font-size:10.5px;
+    font-weight:400;
 }
-.menu-overlay.show{display:block}
+
+.bottom-item.active{
+    color:#78c414;
+}
+
+.bottom-icon{
+    font-size:16px;
+    line-height:16px;
+}
+
+.bet-slip-item{
+    margin-top:-14px;
+}
+
+.bet-slip-circle{
+    width:57px;
+    height:57px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    border-radius:50%;
+
+    background:#ffd400;
+
+    color:#111;
+
+    font-size:19px;
+
+    box-shadow:0 2px 7px rgba(0,0,0,.2);
+}
+
+.bet-slip-label{
+    margin-top:2px;
+}
+
+.bet-count{
+    position:absolute;
+
+    top:-1px;
+    right:11px;
+
+    min-width:16px;
+    height:16px;
+
+    display:none;
+
+    align-items:center;
+    justify-content:center;
+
+    padding:0 3px;
+
+    border-radius:9px;
+
+    background:#e63a3a;
+    color:#fff;
+
+    font-size:8px;
+    font-weight:700;
+}
+
+
+/* =========================================================
+   SIDE MENU
+========================================================= */
+
+.menu-overlay{
+    position:fixed;
+
+    inset:0;
+
+    z-index:7000;
+
+    display:none;
+
+    background:rgba(0,0,0,.68);
+}
+
+.menu-overlay.show{
+    display:block;
+}
 
 .side-menu{
-    width:280px;max-width:84%;height:100%;
-    overflow-y:auto;padding:17px;background:#172431;
+    width:280px;
+    max-width:84%;
+    height:100%;
+
+    padding:17px;
+
+    background:#172431;
 }
 
 .side-header{
-    height:45px;display:flex;align-items:center;
-    justify-content:space-between;border-bottom:1px solid #283844;
+    height:45px;
+
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+
+    border-bottom:1px solid #283844;
 }
 
-.side-logo{color:#ffd400;font-size:17px;font-weight:700}
-.side-close{background:none;color:#fff;font-size:21px}
+.side-logo{
+    color:#ffd400;
+
+    font-size:17px;
+    font-weight:700;
+}
+
+.side-close{
+    background:none;
+    color:#fff;
+    font-size:21px;
+}
 
 .side-link{
-    width:100%;min-height:43px;display:flex;
-    align-items:center;gap:10px;border-bottom:1px solid #23333f;
-    color:#d4dade;font-size:11px;background:none;
-    text-align:left;cursor:pointer;
-}
-.side-link i{width:19px;color:#aeb8bf;text-align:center}
+    min-height:43px;
 
-/* MATCH DETAILS WINDOW */
-.details-overlay{
-    position:absolute;inset:0;z-index:8000;
-    display:none;background:rgba(0,0,0,.78);
-}
-.details-overlay.show{display:block}
+    display:flex;
+    align-items:center;
 
-.details-panel{
-    position:absolute;inset:0;overflow-y:auto;
-    padding:15px 15px 30px;background:#111c28;
+    gap:10px;
+
+    border-bottom:1px solid #23333f;
+
+    color:#d4dade;
+
+    font-size:11px;
 }
 
-.details-header{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:8px 0 15px;border-bottom:1px solid #293945;
+.side-link i{
+    width:19px;
+
+    color:#aeb8bf;
+
+    text-align:center;
 }
 
-.details-title{color:#ffd400;font-size:16px;font-weight:700}
 
-.details-close{
-    width:32px;height:32px;border-radius:50%;
-    background:#263746;color:white;font-size:20px;
+/* =========================================================
+   MODAL
+========================================================= */
+
+.modal{
+    position:fixed;
+
+    inset:0;
+
+    z-index:8000;
+
+    display:none;
+    align-items:flex-end;
+
+    background:rgba(0,0,0,.7);
 }
 
-.details-match-title{
-    padding:16px 5px;text-align:center;color:white;
-    font-size:15px;font-weight:700;line-height:1.7;
+.modal.show{
+    display:flex;
 }
 
-.details-section{
-    margin-top:14px;padding:12px;border-radius:7px;
-    background:#192936;
+.modal-box{
+    width:100%;
+    max-width:500px;
+
+    padding:15px;
+
+    background:#172431;
+
+    border-radius:14px 14px 0 0;
 }
 
-.details-section h3{
-    margin-bottom:10px;color:#ffd400;font-size:12px;
+.modal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
 }
 
-.details-row{
-    display:flex;align-items:center;justify-content:space-between;
-    gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);
-    color:#dce2e6;font-size:10px;
+.modal-title{
+    font-size:14px;
+    font-weight:600;
 }
-.details-row:last-child{border-bottom:0}
 
-.details-muted{color:#9ba9b2;font-size:10px;line-height:1.6}
+.modal-close{
+    width:30px;
+    height:30px;
 
-.details-table{width:100%;border-collapse:collapse;font-size:9px}
-.details-table th,.details-table td{
-    padding:8px 4px;text-align:center;
-    border-bottom:1px solid rgba(255,255,255,.06);
-    color:#dce2e6;
+    border-radius:50%;
+
+    background:#293946;
+
+    color:#fff;
+
+    font-size:17px;
 }
-.details-table th{color:#9be13b;font-weight:600}
 
-.details-loading{
-    padding:25px 10px;text-align:center;
-    color:#aebbc3;font-size:11px;
+.modal-text{
+    margin-top:8px;
+
+    color:#96a3ad;
+
+    font-size:9px;
+    line-height:1.5;
 }
-.details-error{color:#ffb6a8;font-size:10px;line-height:1.6}
 
-/* RESPONSIVE */
+.modal-button{
+    width:100%;
+    height:37px;
+
+    margin-top:11px;
+
+    border-radius:6px;
+
+    background:#ffd400;
+
+    color:#111;
+
+    font-size:10px;
+    font-weight:700;
+}
+
+
+/* =========================================================
+   BET SLIP
+========================================================= */
+
+.bet-slip-overlay{
+    position:fixed;
+
+    inset:0;
+
+    z-index:9000;
+
+    display:none;
+
+    background:rgba(0,0,0,.68);
+}
+
+.bet-slip-overlay.show{
+    display:block;
+}
+
+.bet-slip{
+    position:absolute;
+
+    left:0;
+    right:0;
+    bottom:0;
+
+    max-width:500px;
+    max-height:82vh;
+
+    margin:auto;
+
+    overflow-y:auto;
+
+    padding:15px;
+
+    background:#172431;
+
+    border-radius:14px 14px 0 0;
+}
+
+.bet-slip-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.bet-slip-title{
+    font-size:15px;
+    font-weight:600;
+}
+
+.bet-slip-sub{
+    margin-top:2px;
+
+    color:#7f8d97;
+
+    font-size:8px;
+}
+
+.close-slip{
+    width:30px;
+    height:30px;
+
+    border-radius:50%;
+
+    background:#293946;
+
+    color:#fff;
+
+    font-size:17px;
+}
+
+.empty-slip{
+    padding:24px 8px;
+
+    color:#84919b;
+
+    text-align:center;
+
+    font-size:9px;
+
+    line-height:1.5;
+}
+
+.selected-bet{
+    margin-top:7px;
+
+    padding:9px;
+
+    background:#223340;
+
+    border:1px solid #2b3e4c;
+
+    border-radius:6px;
+}
+
+.selected-top{
+    display:flex;
+    justify-content:space-between;
+}
+
+.selected-league{
+    color:#87949e;
+    font-size:8px;
+}
+
+.remove-bet{
+    width:21px;
+    height:21px;
+
+    border-radius:50%;
+
+    background:#2d3d49;
+
+    color:#cbd1d5;
+
+    font-size:8px;
+}
+
+.selected-teams{
+    margin-top:4px;
+
+    font-size:10px;
+    font-weight:600;
+}
+
+.selected-choice{
+    margin-top:3px;
+
+    color:#9daab3;
+
+    font-size:8px;
+}
+
+.selected-odd{
+    margin-top:3px;
+
+    color:#85ca18;
+
+    font-size:10px;
+    font-weight:700;
+}
+
+.bet-summary{
+    margin-top:9px;
+
+    padding-top:9px;
+
+    border-top:1px solid #293a47;
+}
+
+.summary-row{
+    display:flex;
+    justify-content:space-between;
+
+    margin-bottom:6px;
+
+    color:#a7b2ba;
+
+    font-size:9px;
+}
+
+.summary-row strong{
+    color:#fff;
+}
+
+.total-odds{
+    color:#85ca18!important;
+}
+
+.stake-label{
+    margin-bottom:4px;
+
+    color:#8b98a2;
+
+    font-size:8px;
+}
+
+.stake-input{
+    width:100%;
+    height:36px;
+
+    padding:0 9px;
+
+    border:1px solid #334653;
+    border-radius:5px;
+
+    outline:none;
+
+    background:#111c27;
+    color:#fff;
+
+    font-size:10px;
+}
+
+.slip-actions{
+    display:flex;
+    gap:6px;
+
+    margin-top:9px;
+}
+
+.slip-button{
+    flex:1;
+
+    height:37px;
+
+    border-radius:6px;
+
+    font-size:9px;
+    font-weight:700;
+}
+
+.clear-button{
+    background:#293946;
+    color:#fff;
+}
+
+.continue-button{
+    background:#ffd400;
+    color:#111;
+}
+
+
+/* =========================================================
+   SMALL SCREENS
+========================================================= */
+
 @media(max-width:380px){
-    .logo{font-size:19px}
-    .sport{min-width:78px}
-    .category-tabs{gap:22px;padding-left:20px}
-    .category-tab{font-size:12px}
-    .match-row{grid-template-columns:minmax(0,1fr) 50px 50px 50px;gap:5px}
-    .odds-heading{grid-template-columns:minmax(0,1fr) 50px 50px 50px}
-    .score-value{height:35px;font-size:12px}
-    .teams{font-size:12.5px}
+
+    .logo{
+        font-size:19px;
+    }
+
+    .deposit-button{
+        min-width:83px;
+        font-size:12px;
+    }
+
+    .sport{
+        min-width:78px;
+    }
+
+    .category-tabs{
+        gap:22px;
+        padding-left:20px;
+    }
+
+    .category-tab{
+        font-size:12px;
+    }
+
+    .match-row{
+        grid-template-columns:
+            minmax(0,1fr)
+            50px
+            50px
+            50px;
+
+        gap:5px;
+    }
+
+    .odds-heading{
+        grid-template-columns:
+            minmax(0,1fr)
+            50px
+            50px
+            50px;
+    }
+
+    .odd{
+        height:35px;
+        font-size:12px;
+    }
+
+    .teams{
+        font-size:12.5px;
+    }
+
 }
+
+
+/* =========================================================
+   VERY SMALL
+========================================================= */
 
 @media(max-width:340px){
-    .sport{min-width:74px}
-    .match-row{grid-template-columns:minmax(0,1fr) 47px 47px 47px}
-    .odds-heading{grid-template-columns:minmax(0,1fr) 47px 47px 47px}
-    .score-value{font-size:11.5px}
-    .teams{font-size:12px}
+
+    .sport{
+        min-width:74px;
+    }
+
+    .match-row{
+        grid-template-columns:
+            minmax(0,1fr)
+            47px
+            47px
+            47px;
+    }
+
+    .odds-heading{
+        grid-template-columns:
+            minmax(0,1fr)
+            47px
+            47px
+            47px;
+    }
+
+    .odd{
+        font-size:11.5px;
+    }
+
+    .teams{
+        font-size:12px;
+    }
+
 }
 
-@media(max-height:650px){
-    .scroll-area{
-        top:215px;
-        bottom:calc(68px + env(safe-area-inset-bottom,0px));
+
+
+/* =========================================================
+   MOBILE VIEWPORT + BOTTOM VISIBILITY FIX
+   Keeps the existing layout and functionality intact.
+========================================================= */
+
+/* Use the real visible phone viewport where supported. */
+html,
+body {
+    min-height: 100%;
+    height: 100%;
+}
+
+.app {
+    height: 100vh;   /* fallback for older browsers */
+    height: 100dvh;
+    min-height: 0;
+}
+
+/* Keep the scrolling content clear of the bottom navigation,
+   including phones that have a home-indicator safe area. */
+.scroll-area {
+    top: 215px;
+    bottom: calc(102px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 12px;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Extend the bottom bar into the safe area without covering content. */
+.bottom-navigation {
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Allow long modal/slip content to scroll on short phone screens. */
+.modal-box {
+    max-height: calc(100dvh - 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+}
+
+.bet-slip {
+    max-height: calc(100dvh - 12px);
+    padding-bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+}
+
+/* Older browsers that do not understand dynamic viewport units. */
+@supports not (height: 100dvh) {
+    .app {
+        height: 100vh;
+    }
+
+    .modal-box,
+    .bet-slip {
+        max-height: calc(100vh - 12px);
     }
 }
 
-@supports not (height:100dvh){
-    .app{height:100vh}
+/* On very short screens, retain the fixed navigation but make
+   the content area scroll instead of clipping its lower content. */
+@media (max-height: 650px) {
+    .scroll-area {
+        top: 215px;
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .bet-slip {
+        max-height: calc(100dvh - 8px);
+    }
 }
+
+
+/* Fixed live bet summary strip, matching the supplied mobile reference. */
+.bet-details-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 3999;
+    height: 34px;
+    box-sizing: border-box;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 8px;
+    background: #ffd400;
+    color: #111;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+}
+.bet-details-bar.visible { display: flex; }
+.bet-details-bar span { white-space: nowrap; }
+.bet-details-bar strong { font-weight: 600; }
+.bet-count { display: none !important; }
+.bet-slip-circle {
+    font-size: 19px;
+    font-weight: 600;
+}
+
+
+.match-row{grid-template-columns:minmax(0,1fr) 52px 52px 52px;gap:6px}
+.odd{width:100%;min-width:0;height:36px;padding:0 2px;border:0;cursor:pointer}
+.odd:disabled{opacity:.58;cursor:default;background:#1b2c39;color:#9ba8b0}
+.odd.score-odd{font-size:10px;cursor:default;background:#1b2c39;color:#c8d0d5}
+.market-foot{gap:6px}
+.match-details-button{margin:0 0 0 auto;flex-shrink:0}
+.odds-heading{grid-template-columns:minmax(0,1fr) 52px 52px 52px}
+@media(max-width:380px){.match-row,.odds-heading{grid-template-columns:minmax(0,1fr) 50px 50px 50px}}
+@media(max-width:340px){.match-row,.odds-heading{grid-template-columns:minmax(0,1fr) 47px 47px 47px}}
+
 </style>
 </head>
 
 <body>
+
 <div class="app">
 
-    <div class="fixed-top">
 
-        <header class="topbar">
-            <button class="menu-button" onclick="openMenu()" aria-label="Open menu">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+<!-- =====================================================
+     FIXED TOP SECTION
+===================================================== -->
 
-            <div class="logo" aria-label="JOSKEV SPORTS">
-                <span>JOSKEV</span>
-                <span class="logo-bets">SPORTS</span>
-            </div>
+<div class="fixed-top">
 
-            <div id="headerAuthActions" class="auth-header-actions">
-                <a class="auth-header-button" href="login.html">Login</a>
-                <a class="auth-header-button register" href="register.html">Register</a>
-            </div>
 
-            <button class="header-icon" onclick="searchMatches()" aria-label="Search">
-                <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
+    <!-- TOP HEADER -->
 
-            <button class="header-icon" onclick="refreshMatches(true)" aria-label="Refresh scores">
-                <i class="fa-solid fa-rotate"></i>
-            </button>
-        </header>
+    <header class="topbar">
 
-        <nav class="sports-navigation" aria-label="Sports">
+        <button
+            class="menu-button"
+            onclick="openMenu()"
+        >
+            <i class="fa-solid fa-bars"></i>
+        </button>
 
-            <button class="sport active" data-sport="football" aria-pressed="true" onclick="changeSport('football')">
-                <div class="sport-icon"><img src="icons/soccer.png" alt="" draggable="false"></div>
-                <div>Soccer</div>
-            </button>
-
-            <button class="sport" data-sport="basketball" aria-pressed="false" onclick="changeSport('basketball')">
-                <div class="sport-icon"><i class="fa-solid fa-basketball" style="font-size:25px"></i></div>
-                <div>Basketball</div>
-            </button>
-
-            <button class="sport" data-sport="cricket" aria-pressed="false" onclick="changeSport('cricket')">
-                <div class="sport-icon"><i class="fa-solid fa-baseball-bat-ball" style="font-size:25px"></i></div>
-                <div>Cricket</div>
-            </button>
-
-            <button class="sport" data-sport="tennis" aria-pressed="false" onclick="changeSport('tennis')">
-                <div class="sport-icon"><i class="fa-solid fa-table-tennis-paddle-ball" style="font-size:25px"></i></div>
-                <div>Tennis</div>
-            </button>
-
-            <button class="sport" data-sport="hockey" aria-pressed="false" onclick="changeSport('hockey')">
-                <div class="sport-icon"><i class="fa-solid fa-hockey-puck" style="font-size:25px"></i></div>
-                <div>Hockey</div>
-            </button>
-
-            <button class="sport more-sport" onclick="openMenu()">
-                <div class="sport-icon"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></div>
-                <div>More</div>
-            </button>
-
-        </nav>
-
-        <div class="category-tabs">
-            <button class="category-tab active" onclick="setCategory(this,'all')">Highlights</button>
-            <button class="category-tab" onclick="setCategory(this,'upcoming')">Upcoming</button>
-            <button class="category-tab" onclick="setCategory(this,'live')">Live</button>
-            <button class="category-tab" onclick="setCategory(this,'finished')">Results</button>
+        <div class="logo" aria-label="JOSKEV BETS">
+            <span>JOSKEV</span>
+            <span class="logo-bets">BETS</span>
         </div>
 
-        <div class="filters">
-            <button class="filter" onclick="refreshMatches(true)">
-                <i class="fa-solid fa-rotate"></i> Refresh
-            </button>
-            <button class="filter" onclick="changeDate(-1)">
-                <i class="fa-solid fa-chevron-left"></i> Previous day
-            </button>
-            <button class="filter" onclick="changeDate(1)">
-                Next day <i class="fa-solid fa-chevron-right"></i>
-            </button>
-            <button class="filter" onclick="setToday()">Today</button>
+        <div id="headerAuthActions" class="auth-header-actions">
+            <a class="auth-header-button" href="login.html">Login</a>
+            <a class="auth-header-button register" href="register.html">Register</a>
         </div>
+
+        <button
+            class="header-icon"
+            onclick="searchMatches()"
+        >
+            <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+
+        <button class="header-icon" onclick="refreshMatches(true)" aria-label="Refresh fixtures"><i class="fa-solid fa-rotate"></i></button>
+
+    </header>
+
+
+    <!-- SPORTS NAV -->
+
+    <nav class="sports-navigation" aria-label="Sports">
+        <button class="sport active" data-sport="football" aria-pressed="true" onclick="changeSport('football')"><div class="sport-icon"><img src="icons/soccer.png" alt=""></div><div>Soccer</div></button>
+        <button class="sport" data-sport="basketball" aria-pressed="false" onclick="changeSport('basketball')"><div class="sport-icon"><i class="fa-solid fa-basketball" style="font-size:25px"></i></div><div>Basketball</div></button>
+        <button class="sport" data-sport="cricket" aria-pressed="false" onclick="changeSport('cricket')"><div class="sport-icon"><i class="fa-solid fa-baseball-bat-ball" style="font-size:25px"></i></div><div>Cricket</div></button>
+        <button class="sport" data-sport="tennis" aria-pressed="false" onclick="changeSport('tennis')"><div class="sport-icon"><i class="fa-solid fa-table-tennis-paddle-ball" style="font-size:25px"></i></div><div>Tennis</div></button>
+        <button class="sport more-sport" onclick="openMenu()"><div class="sport-icon"><i class="fa-solid fa-ellipsis"></i></div><div>More</div></button>
+    </nav>
+
+    <!-- FIXED CATEGORY BAR -->
+
+    <div class="category-tabs">
+        <button class="category-tab active" onclick="setCategory(this,'all')">Highlights</button>
+        <button class="category-tab" onclick="setCategory(this,'upcoming')">Upcoming</button>
+        <button class="category-tab" onclick="setCategory(this,'live')">Live</button>
+        <button class="category-tab" onclick="setCategory(this,'finished')">Results</button>
+    </div>
+
+    <!-- FIXED FILTER BAR -->
+
+    <div class="filters">
+        <button class="filter" onclick="refreshMatches(true)"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        <button class="filter" onclick="changeDate(-1)"><i class="fa-solid fa-chevron-left"></i> Previous day</button>
+        <button class="filter" onclick="changeDate(1)">Next day <i class="fa-solid fa-chevron-right"></i></button>
+        <button class="filter" onclick="setToday()">Today</button>
+    </div>
+</div>
+
+
+<!-- =====================================================
+     ONLY THIS AREA SCROLLS
+===================================================== -->
+
+<main class="scroll-area">
+    <section class="soccer-list">
+        <div class="odds-heading"><div>Teams / League</div><div>1</div><div>X</div><div>2</div></div>
+        <div id="matchesContainer"><div class="data-message">Loading live sports fixtures…</div></div>
+        <div id="dataMessage" class="refresh-note">Sports data by <a href="https://sportscore.com/" target="_blank" rel="noopener" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.</div>
+    </section>
+</main>
+
+
+<!-- =====================================================
+     FIXED BOTTOM
+===================================================== -->
+
+<div id="betDetailsBar" class="bet-details-bar" aria-live="polite">
+    <span>Odds <strong id="barTotalOdds">1.00</strong></span>
+    <span>Payout <strong id="barPayout">KES 0.00</strong></span>
+</div>
+
+<nav class="bottom-navigation">
+
+    <a
+        href="index.html"
+        class="bottom-item active"
+    >
+
+        <div class="bottom-icon">
+            <i class="fa-solid fa-house"></i>
+        </div>
+
+        <div>
+            Home
+        </div>
+
+    </a>
+
+
+    <a
+        href="live.html"
+        class="bottom-item"
+    >
+
+        <div class="bottom-icon">
+            <i class="fa-regular fa-circle-play"></i>
+        </div>
+
+        <div>
+            Live
+        </div>
+
+    </a>
+
+
+    <button
+        class="bottom-item bet-slip-item"
+        onclick="openBetSlip()"
+    >
+
+        <div class="bet-slip-circle" id="betSlipCircleCount">0</div>
+
+        <div class="bet-slip-label">
+            Bet Slip
+        </div>
+
+        <span
+            id="betCount"
+            class="bet-count"
+        >
+            0
+        </span>
+
+    </button>
+
+
+    <a
+        href="mybets.html"
+        class="bottom-item"
+    >
+
+        <div class="bottom-icon">
+            <i class="fa-regular fa-rectangle-list"></i>
+        </div>
+
+        <div>
+            My Bets
+        </div>
+
+    </a>
+
+
+    <a
+        href="profile.html"
+        class="bottom-item"
+    >
+
+        <div class="bottom-icon">
+            <i class="fa-regular fa-user"></i>
+        </div>
+
+        <div>
+            Profile
+        </div>
+
+    </a>
+
+</nav>
+
+
+<!-- =====================================================
+     MENU
+===================================================== -->
+
+<div
+    id="menuOverlay"
+    class="menu-overlay"
+    onclick="closeMenuOutside(event)"
+>
+
+    <aside class="side-menu">
+
+        <div class="side-header">
+
+            <div class="side-logo">
+                JOSKEV BETS
+            </div>
+
+            <button
+                class="side-close"
+                onclick="closeMenu()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <a href="index.html" class="side-link">
+            <i class="fa-solid fa-house"></i>
+            Home
+        </a>
+
+        <a href="sports.html" class="side-link">
+            <i class="fa-solid fa-futbol"></i>
+            Soccer
+        </a>
+
+        <a href="live.html" class="side-link">
+            <i class="fa-solid fa-circle-play"></i>
+            Live Soccer
+        </a>
+
+        <a href="aviator.html" class="side-link">
+            <i class="fa-solid fa-plane"></i>
+            Aviator
+        </a>
+
+        <a href="casino.html" class="side-link">
+            <i class="fa-solid fa-dice"></i>
+            Casino
+        </a>
+
+        <a href="jackpots.html" class="side-link">
+            <i class="fa-solid fa-trophy"></i>
+            Jackpots
+        </a>
+
+        <a href="profile.html" class="side-link">
+            <i class="fa-solid fa-wallet"></i>
+            Wallet
+        </a>
+
+        <a href="promotions.html" class="side-link">
+            <i class="fa-solid fa-gift"></i>
+            Promotions
+        </a>
+
+        <a href="mybets.html" class="side-link">
+            <i class="fa-solid fa-receipt"></i>
+            My Bets
+        </a>
+
+        <a href="profile.html" class="side-link">
+            <i class="fa-regular fa-user"></i>
+            Profile
+        </a>
+
+        <a href="help.html" class="side-link">
+            <i class="fa-regular fa-circle-question"></i>
+            Help & Support
+        </a>
+
+    </aside>
+
+</div>
+
+
+<!-- =====================================================
+     INFO MODAL
+===================================================== -->
+
+<div
+    id="infoModal"
+    class="modal"
+    onclick="closeInfoOutside(event)"
+>
+
+    <div
+        class="modal-box"
+        onclick="event.stopPropagation()"
+    >
+
+        <div class="modal-head">
+
+            <div
+                id="modalTitle"
+                class="modal-title"
+            >
+                JOSKEV BETS
+            </div>
+
+            <button
+                class="modal-close"
+                onclick="closeInfo()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div
+            id="modalText"
+            class="modal-text"
+        >
+            JOSKEV BETS information.
+        </div>
+
+
+        <button
+            class="modal-button"
+            onclick="closeInfo()"
+        >
+            OK
+        </button>
 
     </div>
 
-    <main class="scroll-area">
-        <section class="soccer-list">
+</div>
 
-            <div class="odds-heading">
-                <div>Teams / League</div>
-                <div>Home</div>
-                <div>Away</div>
-                <div>Status</div>
+
+<!-- =====================================================
+     BET SLIP
+===================================================== -->
+
+<div
+    id="betSlipOverlay"
+    class="bet-slip-overlay"
+    onclick="closeBetSlipOutside(event)"
+>
+
+    <div
+        class="bet-slip"
+        onclick="event.stopPropagation()"
+    >
+
+        <div class="bet-slip-header">
+
+            <div>
+
+                <div class="bet-slip-title">
+                    Bet Slip
+                </div>
+
+                <div
+                    id="betSlipSubtitle"
+                    class="bet-slip-sub"
+                >
+                    0 selections
+                </div>
+
             </div>
 
-            <div id="matchesContainer">
-                <div class="data-message">Loading live sports fixtures…</div>
+            <button
+                class="close-slip"
+                onclick="closeBetSlip()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div
+            id="emptySlip"
+            class="empty-slip"
+        >
+            Your bet slip is empty.
+            <br>
+            Tap any odds to add a selection.
+        </div>
+
+
+        <div id="selectionsContainer"></div>
+
+
+        <div
+            id="betSummary"
+            class="bet-summary"
+            style="display:none;"
+        >
+
+            <div class="summary-row">
+                <span>Selections</span>
+                <strong id="summarySelections">0</strong>
             </div>
 
-            <div id="dataMessage" class="refresh-note">
-                Sports data by <a href="https://sportscore.com/" rel="dofollow" title="Sports data by SportScore" target="_blank" style="color:#9be13b;text-decoration:underline">Powered by SportScore</a>.
+            <div class="summary-row">
+                <span>Total Odds</span>
+                <strong
+                    id="totalOdds"
+                    class="total-odds"
+                >
+                    1.00
+                </strong>
             </div>
 
-        </section>
-    </main>
 
-    <nav class="bottom-navigation" aria-label="Main navigation">
+            <div>
 
-        <button class="bottom-item active" onclick="setBottomTab(this)">
-            <div class="bottom-icon"><i class="fa-solid fa-house"></i></div>
-            <div>Home</div>
-        </button>
+                <div class="stake-label">
+                    Stake (KES)
+                </div>
 
-        <button class="bottom-item" onclick="setCategoryByName('live',this)">
-            <div class="bottom-icon"><i class="fa-regular fa-circle-play"></i></div>
-            <div>Live</div>
-        </button>
+                <input
+                    id="stakeInput"
+                    class="stake-input"
+                    type="number"
+                    min="1"
+                    placeholder="Enter stake"
+                >
 
-        <button class="bottom-item" onclick="setCategoryByName('upcoming',this)">
-            <div class="bottom-icon"><i class="fa-regular fa-calendar"></i></div>
-            <div>Fixtures</div>
-        </button>
-
-        <button class="bottom-item" onclick="setCategoryByName('finished',this)">
-            <div class="bottom-icon"><i class="fa-solid fa-flag-checkered"></i></div>
-            <div>Results</div>
-        </button>
-
-        <a href="profile.html" class="bottom-item">
-            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
-            <div>Profile</div>
-        </a>
-
-    </nav>
-
-    <div id="menuOverlay" class="menu-overlay" onclick="closeMenuOutside(event)">
-        <aside class="side-menu">
-
-            <div class="side-header">
-                <div class="side-logo">JOSKEV SPORTS</div>
-                <button class="side-close" onclick="closeMenu()">×</button>
             </div>
 
-            <button class="side-link" onclick="changeSport('football');closeMenu()"><i class="fa-solid fa-futbol"></i> Soccer</button>
-            <button class="side-link" onclick="changeSport('basketball');closeMenu()"><i class="fa-solid fa-basketball"></i> Basketball</button>
-            <button class="side-link" onclick="changeSport('cricket');closeMenu()"><i class="fa-solid fa-baseball-bat-ball"></i> Cricket</button>
-            <button class="side-link" onclick="changeSport('tennis');closeMenu()"><i class="fa-solid fa-table-tennis-paddle-ball"></i> Tennis</button>
-            <button class="side-link" onclick="changeSport('handball');closeMenu()"><i class="fa-solid fa-hand"></i> Handball</button>
-            <button class="side-link" onclick="changeSport('hockey');closeMenu()"><i class="fa-solid fa-hockey-puck"></i> Hockey</button>
-            <button class="side-link" onclick="changeSport('mma');closeMenu()"><i class="fa-solid fa-hand-fist"></i> MMA</button>
-            <button class="side-link" onclick="changeSport('nfl');closeMenu()"><i class="fa-solid fa-football"></i> NFL</button>
-            <button class="side-link" onclick="changeSport('rugby');closeMenu()"><i class="fa-solid fa-football"></i> Rugby</button>
-            <button class="side-link" onclick="changeSport('volleyball');closeMenu()"><i class="fa-solid fa-volleyball"></i> Volleyball</button>
-            <button class="side-link" onclick="changeSport('afl');closeMenu()"><i class="fa-solid fa-football"></i> AFL</button>
 
-            <a href="profile.html" class="side-link"><i class="fa-regular fa-user"></i> Profile</a>
+            <div class="summary-row" style="margin-top:9px;">
 
-        </aside>
+                <span>
+                    Potential Return
+                </span>
+
+                <strong id="potentialReturn">
+                    KES 0.00
+                </strong>
+
+            </div>
+
+
+            <div class="slip-actions">
+
+                <button
+                    class="slip-button clear-button"
+                    onclick="clearBets()"
+                >
+                    Clear All
+                </button>
+
+                <button
+                    class="slip-button continue-button"
+                    onclick="continueBet()"
+                >
+                    Continue
+                </button>
+
+            </div>
+
+        </div>
+
     </div>
 
     <!-- MATCH DETAILS WINDOW -->
@@ -586,6 +1905,7 @@ a{color:inherit;text-decoration:none}
     </div>
 
 </div>
+
 
 <script>
 /* CONFIGURATION */
@@ -701,6 +2021,7 @@ async function initializeApp() {
     }
 
     await refreshMatches(false);
+    restoreBets();
 
     clearInterval(refreshTimer);
     refreshTimer = setInterval(() => refreshMatches(false), 60000);
@@ -1194,211 +2515,80 @@ function sortEventsByPriority(events) {
 /* RENDER FIXTURES */
 
 
+function isDefinitelyFinished(item, info) {
+    const rawStatuses = [item?.status,item?.status_text,item?.status_code,item?.status_short,item?.status_long,item?.fixture?.status?.short,item?.fixture?.status?.long,item?.state,info?.status];
+    const statusText = rawStatuses.filter(v => v !== null && v !== undefined).map(value => {
+        if (typeof value === "object") return [value.short,value.long,value.name,value.description].filter(Boolean).join(" ");
+        return String(value);
+    }).join(" ").toLowerCase();
+    return !!info.finished || /\b(ft|finished|full[\s_-]*time|ended|completed|complete|final|aet|pen|after[\s_-]*extra[\s_-]*time|after[\s_-]*penalties)\b/i.test(statusText);
+}
+
+function isUpcomingMatch(info, definitelyFinished) {
+    if (definitelyFinished || info.live || info.cancelled) return false;
+    const matchTime = info.date instanceof Date ? info.date.getTime() : NaN;
+    if (!Number.isNaN(matchTime) && matchTime <= Date.now()) return false;
+    return !Number.isNaN(matchTime) || ["NS","NOT STARTED","SCHEDULED","TBD","TIMED","UPCOMING","NOTSTARTED","NOT_STARTED"].includes(String(info.status || "").toUpperCase());
+}
+
 function renderEvents() {
     const container = document.getElementById("matchesContainer");
     if (!container) return;
 
-    function isDefinitelyFinished(item, info) {
-        const rawStatuses = [
-            item?.status,
-            item?.status_text,
-            item?.status_code,
-            item?.status_short,
-            item?.status_long,
-            item?.fixture?.status?.short,
-            item?.fixture?.status?.long,
-            item?.state,
-            info?.status
-        ];
-
-        const statusText = rawStatuses
-            .filter(value => value !== null && value !== undefined)
-            .map(value => {
-                if (typeof value === "object") {
-                    return [
-                        value.short,
-                        value.long,
-                        value.name,
-                        value.description
-                    ].filter(Boolean).join(" ");
-                }
-                return String(value);
-            })
-            .join(" ")
-            .toLowerCase();
-
-        return info.finished ||
-            /\b(ft|finished|full[\s_-]*time|ended|completed|complete|final|aet|pen|after[\s_-]*extra[\s_-]*time|after[\s_-]*penalties)\b/i.test(statusText);
-    }
-
     const events = allEvents.map((item, index) => {
         const info = getEventInfo(item);
-
-        return {
-            item,
-            index,
-            info,
-            definitelyFinished: isDefinitelyFinished(item, info)
-        };
+        return { item, index, info, definitelyFinished: isDefinitelyFinished(item, info) };
     });
-
-    function isUpcomingMatch(info, definitelyFinished) {
-        if (definitelyFinished || info.live || info.cancelled) {
-            return false;
-        }
-
-        const matchTime = info.date instanceof Date
-            ? info.date.getTime()
-            : NaN;
-
-        if (!Number.isNaN(matchTime) && matchTime <= Date.now()) {
-            return false;
-        }
-
-        return (
-            !Number.isNaN(matchTime) ||
-            ["NS", "NOT STARTED", "SCHEDULED", "TBD",
-             "TIMED", "UPCOMING", "NOTSTARTED", "NOT_STARTED"]
-                .includes(String(info.status || "").toUpperCase())
-        );
-    }
-
     let filtered = events.filter(row => {
-        const x = row.info;
-        const finished = row.definitelyFinished;
-
-        if (currentCategory === "all") {
-            return !finished && !x.cancelled &&
-                (x.live || isUpcomingMatch(x, finished));
-        }
-
-        if (currentCategory === "upcoming") {
-            return isUpcomingMatch(x, finished);
-        }
-
-        if (currentCategory === "live") {
-            return x.live && !finished && !x.cancelled;
-        }
-
-        if (currentCategory === "finished") {
-            return finished && !x.cancelled;
-        }
-
+        const x = row.info, finished = row.definitelyFinished;
+        if (currentCategory === "all") return !finished && !x.cancelled && (x.live || isUpcomingMatch(x, finished));
+        if (currentCategory === "upcoming") return isUpcomingMatch(x, finished);
+        if (currentCategory === "live") return x.live && !finished && !x.cancelled;
+        if (currentCategory === "finished") return finished && !x.cancelled;
         return false;
     });
-
-
-    if (searchQuery) {
-        filtered = filtered.filter(row => {
-            const x = row.info;
-            const searchable = [
-                x.homeName, x.awayName, x.league, x.status
-            ].join(" ").toLowerCase();
-
-            return searchable.includes(searchQuery);
-        });
-    }
-
+    if (searchQuery) filtered = filtered.filter(row => [row.info.homeName,row.info.awayName,row.info.league,row.info.status].join(" ").toLowerCase().includes(searchQuery));
     sortEventsByPriority(filtered);
-
     if (!filtered.length) {
-        let message = "No matches available.";
-
-        if (searchQuery) {
-            message = "No matches found for your search.";
-        } else if (currentCategory === "live") {
-            message = "There are currently no live matches available.";
-        } else if (currentCategory === "finished") {
-            message = "There are no finished matches available for this date.";
-        } else {
-            message = "No upcoming matches available for this date.";
-        }
-
-        container.innerHTML = `
-            <div class="data-message">
-                ${escapeHTML(message)}
-                <br><br>
-                Check another date or refresh the fixtures.
-            </div>
-        `;
+        const message = searchQuery ? "No matches found for your search." : currentCategory === "live" ? "There are currently no live matches available." : currentCategory === "finished" ? "There are no finished matches available for this date." : "No upcoming matches available for this date.";
+        container.innerHTML = `<div class="data-message">${escapeHTML(message)}<br><br>Try another date or refresh the fixtures.</div>`;
         return;
     }
-
     let lastLeague = "";
-
+    const oddsRows = [];
     container.innerHTML = filtered.map(row => {
-        const x = row.info;
-        const leagueBreak = x.league !== lastLeague;
-        lastLeague = x.league;
-
-        const isLive = x.live;
-       const isFinished = row.definitelyFinished;
-
-        let statusText = "NS";
-        if (isLive) statusText = x.status;
-        else if (isFinished) statusText = "FT";
-
-        const homeValue = isLive || isFinished ? (x.homeScore ?? "—") : "HOME";
-        const awayValue = isLive || isFinished ? (x.awayScore ?? "—") : "AWAY";
-
-        const groupStatus = isLive ? "Live" : isFinished ? "Results" : "Upcoming";
-
+        const x = row.info, finished = row.definitelyFinished;
+        const id = getMatchIdForOdds(row.item, x);
+        const leagueBreak = x.league !== lastLeague; lastLeague = x.league;
+        const status = x.live ? x.status : finished ? "FT" : "NS";
+        const matchId = String(id || row.item.id || `${x.homeName}-${x.awayName}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+        const canBet = currentSport === "football" && !finished && !x.cancelled;
+        if (canBet && id) oddsRows.push(row);
         return `
-            ${leagueBreak ? `
-                <div class="league-break">
-                    <div class="league-break-left">
-                        <i class="fa-solid fa-futbol"></i>
-                        ${escapeHTML(x.league)}
-                    </div>
-                    <div class="league-break-right">${groupStatus}</div>
-                </div>
-            ` : ""}
-
-            <article class="match">
-                <div class="match-info">
-                    <div class="league">
-                        <i class="fa-solid fa-futbol"></i>
-                        ${escapeHTML(x.league)}
-                    </div>
-                    <div class="match-time">${escapeHTML(x.time)}</div>
-                </div>
-
+            ${leagueBreak ? `<div class="league-break"><div class="league-break-left"><i class="fa-solid fa-futbol"></i>${escapeHTML(x.league)}</div><div class="league-break-right">${x.live ? "Live" : finished ? "Results" : "Upcoming"}</div></div>` : ""}
+            <article class="match" data-match-id="${escapeHTML(matchId)}">
+                <div class="match-info"><div class="league"><i class="fa-solid fa-futbol"></i>${escapeHTML(x.league)}</div><div class="match-time">${escapeHTML(x.time)}</div></div>
                 <div class="match-row">
-                    <div class="teams">
-                        ${escapeHTML(x.homeName)}
-                        <br>
-                        ${escapeHTML(x.awayName)}
-                    </div>
-
-                    <div class="score-value status">${escapeHTML(homeValue)}</div>
-                    <div class="score-value status">${escapeHTML(awayValue)}</div>
-                    <div class="score-value status ${isLive ? "live" : ""}">
-                        ${escapeHTML(statusText)}
-                    </div>
+                    <div class="teams">${escapeHTML(x.homeName)}<br>${escapeHTML(x.awayName)}</div>
+                    ${canBet ? `
+                        <button class="odd" type="button" data-match="${escapeHTML(matchId)}" data-selection="${escapeHTML(x.homeName)}" data-odd="" disabled data-odds-match="${escapeHTML(id)}" data-odds-outcome="home">…</button>
+                        <button class="odd" type="button" data-match="${escapeHTML(matchId)}" data-selection="Draw" data-odd="" disabled data-odds-match="${escapeHTML(id)}" data-odds-outcome="draw">…</button>
+                        <button class="odd" type="button" data-match="${escapeHTML(matchId)}" data-selection="${escapeHTML(x.awayName)}" data-odd="" disabled data-odds-match="${escapeHTML(id)}" data-odds-outcome="away">…</button>
+                    ` : `
+                        <div class="odd score-odd">${escapeHTML(String(x.homeScore ?? "—"))}</div>
+                        <div class="odd score-odd">${escapeHTML(String(x.awayScore ?? "—"))}</div>
+                        <div class="odd score-odd">${escapeHTML(status)}</div>
+                    `}
                 </div>
-
-                ${currentSport === "football" && !isFinished && !x.cancelled ? `
-                    <div class="match-odds" data-odds-match="${escapeHTML(x.matchSlug || row.item.id || "")}">
-                        <div class="odds-market-label">1X2</div>
-                        <div class="odds-price loading" data-odds-outcome="home">Loading odds…</div>
-                        <div class="odds-price loading" data-odds-outcome="draw">Loading odds…</div>
-                        <div class="odds-price loading" data-odds-outcome="away">Loading odds…</div>
-                    </div>
-                ` : ""}
-
-            </article>
-        `;
+                <div class="market-foot"><div class="market-icon"><i class="fa-regular fa-circle-dollar-to-slot"></i></div><div class="market-count">${canBet ? "1X2 · Match Winner" : escapeHTML(status)}</div><button class="match-details-button" onclick="openMatchDetails(${row.index})">Match details</button></div>
+            </article>`;
     }).join("");
-
-    if (currentSport === "football") {
-    loadOddsForMatches(
-        filtered.filter(row =>
-            !row.definitelyFinished && !row.info.cancelled
-        )
-    );
+    selectedBets.forEach(bet => {
+        const btn = [...container.querySelectorAll(".odd")].find(el => el.dataset.match === bet.matchId && el.dataset.selection === bet.selection);
+        if (btn) btn.classList.add("selected");
+    });
+    if (currentSport === "football") loadOddsForMatches(oddsRows);
 }
-}
-
 
 /* SPORTScore MATCH ODDS */
 
@@ -1414,7 +2604,7 @@ async function fetchSportScoreMatch(matchId) {
     if (cached && cached.promise) return cached.promise;
 
     const url = new URL(`${SPORTS_API_BASE}/api/sportscore/match`);
-    url.searchParams.set("sport", "football");
+    url.searchParams.set("sport", currentSport);
     url.searchParams.set("id", matchId);
 
     const promise = fetch(url.toString(), {
@@ -1470,21 +2660,21 @@ function getBest1X2Prices(matchData) {
 }
 
 function paintOddsForMatch(matchId, prices, unavailable = false) {
-    document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`).forEach(row => {
-        ["home", "draw", "away"].forEach(outcome => {
-            const cell = row.querySelector(`[data-odds-outcome="${outcome}"]`);
-            if (!cell) return;
-            const value = prices && prices[outcome];
-            if (value) {
-                cell.className = "odds-price";
-                cell.innerHTML = `${escapeHTML(value.price.toFixed(2))}<small>${escapeHTML(value.company)}</small>`;
-                cell.title = `${outcome.toUpperCase()} · ${value.company}`;
-            } else {
-                cell.className = "odds-price unavailable";
-                cell.textContent = unavailable ? "Odds unavailable" : "—";
-                cell.removeAttribute("title");
-            }
-        });
+    document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`).forEach(cell => {
+        const outcome = cell.dataset.oddsOutcome, value = prices && prices[outcome];
+        if (value) {
+            cell.disabled = false;
+            cell.className = "odd" + (cell.classList.contains("selected") ? " selected" : "");
+            cell.dataset.odd = value.price.toFixed(2);
+            cell.textContent = value.price.toFixed(2);
+            cell.title = `${outcome.toUpperCase()} · ${value.company}`;
+            cell.onclick = () => selectBet(cell);
+        } else {
+            cell.disabled = true; cell.className = "odd";
+            cell.dataset.odd = "";
+            cell.textContent = unavailable ? "—" : "…";
+            cell.title = unavailable ? "Odds unavailable" : "Loading odds";
+        }
     });
 }
 
@@ -1517,22 +2707,15 @@ async function loadOddsForMatches(rows) {
 
     validRows.slice(AUTO_ODDS_MATCH_LIMIT).forEach(row => {
         const matchId = getMatchIdForOdds(row.item, row.info);
-        const target = document.querySelector(`[data-odds-match="${CSS.escape(matchId)}"]`);
-        if (!target || target.dataset.manualOddsReady) return;
-        target.dataset.manualOddsReady = "true";
-        ["home", "draw", "away"].forEach(outcome => {
-            const cell = target.querySelector(`[data-odds-outcome="${outcome}"]`);
-            if (cell) {
-                cell.className = "odds-price";
-                cell.innerHTML = `<button class="odds-load-button" type="button" onclick="loadOddsById('${escapeHTML(matchId)}')">Load odds</button>`;
-            }
-        });
+        const cells = document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`);
+        cells.forEach(cell => { cell.disabled = false; cell.textContent = "Load"; cell.onclick = () => loadOddsById(matchId); });
     });
 }
 
 async function loadOddsById(matchId) {
-    document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"] [data-odds-outcome]`).forEach(cell => {
-        cell.className = "odds-price loading";
+    document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`).forEach(cell => {
+        cell.className = "odd";
+        cell.disabled = true;
         cell.textContent = "Loading…";
     });
     try {
@@ -1828,6 +3011,454 @@ function escapeHTML(value) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 }
+
+
+let selectedBets = [];
+
+function selectBet(button){
+
+    const matchId = button.dataset.match;
+    const selection = button.dataset.selection;
+    const odd = parseFloat(button.dataset.odd);
+
+    const match = button.closest(".match");
+    if(!match || !matchId || !Number.isFinite(odd)) return;
+
+    const teams = match.querySelector(".teams").innerText.replace(/\n/g," vs ");
+    const league = match.querySelector(".league").innerText.trim();
+    const time = match.querySelector(".match-time").innerText.trim();
+
+    const existing = selectedBets.findIndex(
+        bet => bet.matchId === matchId
+    );
+
+    // Tapping the already-selected outcome removes it from the betslip.
+    if(existing >= 0 && selectedBets[existing].selection === selection){
+
+        selectedBets.splice(existing, 1);
+        button.classList.remove("selected");
+
+    } else {
+
+        const bet = { matchId, selection, odd, teams, league, time };
+
+        // Only one outcome per match: choosing another replaces the old one.
+        if(existing >= 0){
+            selectedBets[existing] = bet;
+        } else {
+            selectedBets.push(bet);
+        }
+
+        match.querySelectorAll(".odd").forEach(btn => {
+            btn.classList.toggle("selected", btn === button);
+        });
+    }
+
+    saveBets();
+    renderBetSlip();
+}
+
+
+/* =========================================================
+   REMOVE BET
+========================================================= */
+
+function removeBet(matchId){
+
+    selectedBets = selectedBets.filter(
+        bet => bet.matchId !== matchId
+    );
+
+    // Clear the selected colour on every odds button for this match.
+    document.querySelectorAll(".odd").forEach(button => {
+        if(button.dataset.match === matchId){
+            button.classList.remove("selected");
+        }
+    });
+
+    saveBets();
+    renderBetSlip();
+}
+
+/* =========================================================
+   RENDER BET SLIP
+========================================================= */
+
+function renderBetSlip(){
+
+    const container =
+        document.getElementById(
+            "selectionsContainer"
+        );
+
+    const empty =
+        document.getElementById(
+            "emptySlip"
+        );
+
+    const summary =
+        document.getElementById(
+            "betSummary"
+        );
+
+    const subtitle =
+        document.getElementById(
+            "betSlipSubtitle"
+        );
+
+    const count =
+        document.getElementById(
+            "betCount"
+        );
+
+
+    if(selectedBets.length===0){
+
+        container.innerHTML="";
+
+        empty.style.display="block";
+
+        summary.style.display="none";
+
+        subtitle.textContent=
+            "0 selections";
+
+        count.style.display="none";
+
+        const circleCount = document.getElementById("betSlipCircleCount");
+        if (circleCount) circleCount.textContent = "0";
+        const detailsBar = document.getElementById("betDetailsBar");
+        if (detailsBar) detailsBar.classList.remove("visible");
+
+        return;
+
+    }
+
+
+    empty.style.display="none";
+
+    summary.style.display="block";
+
+
+    subtitle.textContent =
+        selectedBets.length +
+        (
+            selectedBets.length===1
+            ?" selection"
+            :" selections"
+        );
+
+
+    count.textContent =
+        selectedBets.length;
+
+    count.style.display="flex";
+
+    const circleCount = document.getElementById("betSlipCircleCount");
+    if (circleCount) circleCount.textContent = String(selectedBets.length);
+    const detailsBar = document.getElementById("betDetailsBar");
+    if (detailsBar) detailsBar.classList.add("visible");
+
+
+    container.innerHTML =
+        selectedBets.map(
+            bet=>`
+
+                <div class="selected-bet">
+
+                    <div class="selected-top">
+
+                        <div class="selected-league">
+                            ${escapeHTML(bet.league)}
+                        </div>
+
+                        <button
+                            class="remove-bet"
+                            onclick="removeBet('${escapeHTML(bet.matchId)}')"
+                        >
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+
+                    </div>
+
+                    <div class="selected-teams">
+                        ${escapeHTML(bet.teams)}
+                    </div>
+
+                    <div class="selected-choice">
+                        ${escapeHTML(bet.selection)}
+                        • 1X2
+                    </div>
+
+                    <div class="selected-odd">
+                        @ ${bet.odd.toFixed(2)}
+                    </div>
+
+                </div>
+
+            `
+        ).join("");
+
+
+    updateSummary();
+
+}
+
+
+/* =========================================================
+   SUMMARY
+========================================================= */
+
+function updateSummary(){
+
+    let total=1;
+
+    selectedBets.forEach(
+        bet=>{
+            total*=bet.odd;
+        }
+    );
+
+
+    document.getElementById(
+        "summarySelections"
+    ).textContent =
+        selectedBets.length;
+
+
+    document.getElementById(
+        "totalOdds"
+    ).textContent =
+        total.toFixed(2);
+
+    const barOdds = document.getElementById("barTotalOdds");
+    if (barOdds) barOdds.textContent = total.toFixed(2);
+
+    updatePotentialReturn();
+
+}
+
+
+function updatePotentialReturn(){
+
+    const stake =
+        parseFloat(
+            document.getElementById(
+                "stakeInput"
+            ).value
+        )||0;
+
+
+    let total=1;
+
+    selectedBets.forEach(
+        bet=>{
+            total*=bet.odd;
+        }
+    );
+
+
+    const payoutText = "KES " + (stake*total).toFixed(2);
+
+    document.getElementById(
+        "potentialReturn"
+    ).textContent = payoutText;
+
+    const barPayout = document.getElementById("barPayout");
+    if (barPayout) barPayout.textContent = payoutText;
+
+}
+
+
+document.addEventListener(
+    "input",
+    event=>{
+
+        if(
+            event.target.id==="stakeInput"
+        ){
+            updatePotentialReturn();
+        }
+
+    }
+);
+
+
+/* =========================================================
+   STORAGE
+========================================================= */
+
+function saveBets(){
+
+    localStorage.setItem(
+        "joskev_selected_bets",
+        JSON.stringify(selectedBets)
+    );
+
+}
+
+
+function restoreBets(){
+
+    try{
+
+        const saved =
+            localStorage.getItem(
+                "joskev_selected_bets"
+            );
+
+        if(!saved)return;
+
+        const parsed =
+            JSON.parse(saved);
+
+        if(!Array.isArray(parsed))return;
+
+        selectedBets=parsed;
+
+
+        selectedBets.forEach(
+            bet=>{
+
+                const match =
+                    document.querySelector(
+                        `[data-match-id="${bet.matchId}"]`
+                    );
+
+                if(!match)return;
+
+
+                match
+                    .querySelectorAll(".odd")
+                    .forEach(button=>{
+
+                        if(
+                            button.dataset.selection===
+                            bet.selection
+                        ){
+
+                            button.classList.add(
+                                "selected"
+                            );
+
+                        }
+
+                    });
+
+            }
+        );
+
+
+        renderBetSlip();
+
+    }catch(error){
+
+        console.warn(
+            "Bet restore error:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   CLEAR BETS
+========================================================= */
+
+function clearBets(){
+
+    selectedBets=[];
+
+    localStorage.removeItem(
+        "joskev_selected_bets"
+    );
+
+
+    document
+        .querySelectorAll(".odd")
+        .forEach(button=>{
+            button.classList.remove(
+                "selected"
+            );
+        });
+
+
+    renderBetSlip();
+
+}
+
+
+/* =========================================================
+   CONTINUE
+========================================================= */
+
+function continueBet(){
+
+    if(selectedBets.length===0){
+
+        showInfo(
+            "Bet Slip",
+            "Select at least one soccer market first."
+        );
+
+        return;
+
+    }
+
+
+    showInfo(
+        "Bet Slip",
+        "Your selections are ready. In a production system, the backend must validate the current odds, wallet balance and match status before accepting a bet."
+    );
+
+}
+
+
+/* =========================================================
+   BET SLIP
+========================================================= */
+
+function openBetSlip(){
+
+    renderBetSlip();
+
+    document
+        .getElementById(
+            "betSlipOverlay"
+        )
+        .classList.add("show");
+
+}
+
+
+function closeBetSlip(){
+
+    document
+        .getElementById(
+            "betSlipOverlay"
+        )
+        .classList.remove("show");
+
+}
+
+
+function closeBetSlipOutside(event){
+
+    if(
+        event.target.id==="betSlipOverlay"
+    ){
+        closeBetSlip();
+    }
+
+}
+
+
+/* =========================================================
+   MENU
+========================================================= */
+
 
 
 /* KEYBOARD */
