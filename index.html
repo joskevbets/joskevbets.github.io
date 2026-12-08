@@ -1979,6 +1979,8 @@ let refreshTimer = null;
 let requestController = null;
 let requestNumber = 0;
 const matchOddsCache = new Map();
+const matchOddsMeta = new Map();
+const dedicatedOddsCache = new Map();
 const MATCH_ODDS_CACHE_MS = 10 * 60 * 1000;
 const AUTO_ODDS_MATCH_LIMIT = 20;
 let searchQuery = "";
@@ -2616,7 +2618,10 @@ function renderEvents() {
         const status = x.live ? x.status : finished ? "FT" : "NS";
         const matchId = String(id || row.item.id || `${x.homeName}-${x.awayName}`).replace(/[^a-zA-Z0-9_-]/g, "_");
         const canBet = currentSport === "football" && !finished && !x.cancelled;
-        if (canBet && id) oddsRows.push(row);
+        if (canBet && id) {
+            oddsRows.push(row);
+            matchOddsMeta.set(matchId, { home: x.homeName, away: x.awayName });
+        }
         return `
             ${leagueBreak ? `<div class="league-break"><div class="league-break-left"><i class="fa-solid fa-futbol"></i>${escapeHTML(x.league)}</div><div class="league-break-right">${x.live ? "Live" : finished ? "Results" : "Upcoming"}</div></div>` : ""}
             <article class="match" data-match-id="${escapeHTML(matchId)}">
@@ -2872,13 +2877,51 @@ function renderAllMarkets(matchId, matchData, panel) {
     });
 }
 
+async function fetchDedicatedOdds(matchId) {
+    const cached = dedicatedOddsCache.get(matchId);
+    if (cached && cached.expiresAt > Date.now()) return cached.data;
+    const teams = matchOddsMeta.get(matchId);
+    if (!teams) throw new Error("Could not identify the teams for this fixture.");
+
+    const findUrl = new URL(`${SPORTS_API_BASE}/api/odds/find`);
+    findUrl.searchParams.set("home", teams.home);
+    findUrl.searchParams.set("away", teams.away);
+    const findResponse = await fetch(findUrl.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
+    const findData = await findResponse.json();
+    if (!findResponse.ok || !findData.success) throw new Error(findData.error || "Could not find this match in the bookmaker odds feed.");
+    if (!Array.isArray(findData.matches) || !findData.matches.length) throw new Error("This match is not currently covered by the connected bookmaker odds provider.");
+
+    const event = findData.matches[0];
+    const oddsUrl = new URL(`${SPORTS_API_BASE}/api/odds/event`);
+    oddsUrl.searchParams.set("sportKey", event.sportKey);
+    oddsUrl.searchParams.set("eventId", event.id);
+    const oddsResponse = await fetch(oddsUrl.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
+    const oddsData = await oddsResponse.json();
+    if (!oddsResponse.ok || !oddsData.success) throw new Error(oddsData.error || "Could not retrieve bookmaker markets.");
+
+    const marketMap = new Map();
+    const bookmakers = oddsData.event?.bookmakers || [];
+    bookmakers.forEach(bookmaker => (bookmaker.markets || []).forEach(market => {
+        const key = market.key || market.name || "other";
+        if (!marketMap.has(key)) marketMap.set(key, { key, name: market.title || key, outcomes: [], bookmakers: [] });
+        const target = marketMap.get(key);
+        target.bookmakers.push(bookmaker.title || bookmaker.key || "Bookmaker");
+        (market.outcomes || []).forEach(outcome => {
+            if (Number(outcome.price) > 1) target.outcomes.push({ name: outcome.name, price: outcome.price, point: outcome.point });
+        });
+    }));
+    const normalized = { success: true, markets: [...marketMap.values()] };
+    dedicatedOddsCache.set(matchId, { data: normalized, expiresAt: Date.now() + MATCH_ODDS_CACHE_MS });
+    return normalized;
+}
+
 async function loadAllMarkets(matchId, panel) {
     try {
-        const data = await fetchSportScoreMatch(matchId);
+        const data = await fetchDedicatedOdds(matchId);
         renderAllMarkets(matchId, data, panel);
     } catch (error) {
-        console.warn("Additional markets unavailable:", matchId, error);
-        panel.innerHTML = `<div class="market-unavailable">${escapeHTML(error.message || "Unable to load markets. Please try again.")}</div>`;
+        console.warn("Dedicated bookmaker markets unavailable:", matchId, error);
+        panel.innerHTML = `<div class="market-unavailable">${escapeHTML(error.message || "Unable to load bookmaker markets. Please try again.")}</div>`;
     }
 }
 
