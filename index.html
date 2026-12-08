@@ -1454,6 +1454,20 @@ body {
 @media(max-width:380px){.match-row,.odds-heading{grid-template-columns:minmax(0,1fr) 50px 50px 50px}}
 @media(max-width:340px){.match-row,.odds-heading{grid-template-columns:minmax(0,1fr) 47px 47px 47px}}
 
+
+/* EXPANDABLE MATCH MARKETS */
+.match-details-button.market-toggle{margin:0 0 0 auto;flex-shrink:0;padding:5px 9px;border-radius:14px;background:#243441;color:#ffd400;font-size:10px;font-weight:700;cursor:pointer}
+.match-markets{display:none;padding:9px 0 4px;border-top:1px solid #263744;margin-top:6px}
+.match-markets.open{display:block}
+.market-group{margin:0 0 12px}
+.market-group-title{margin:0 0 6px;color:#dce2e6;font-size:11px;font-weight:700}
+.market-outcomes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.market-outcome{min-width:0;min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px 9px;border-radius:6px;background:#263746;color:#eef1f3;font-size:10px;cursor:pointer}
+.market-outcome strong{color:#ffd400;font-size:11px}
+.market-outcome.selected{background:#ffd400;color:#111}
+.market-outcome.selected strong{color:#111}
+.market-loading,.market-unavailable{padding:9px 0;color:#93a0a9;font-size:10px}
+
 </style>
 </head>
 
@@ -1944,23 +1958,6 @@ body {
         </div>
 
     </div>
-
-    <!-- MATCH DETAILS WINDOW -->
-    <div id="detailsOverlay" class="details-overlay">
-        <div class="details-panel">
-
-            <div class="details-header">
-                <div class="details-title">MATCH CENTRE</div>
-                <button class="details-close" onclick="closeMatchDetails()">×</button>
-            </div>
-
-            <div id="detailsContent">
-                <div class="details-loading">Loading match information...</div>
-            </div>
-
-        </div>
-    </div>
-
 </div>
 
 
@@ -1985,7 +1982,6 @@ const matchOddsCache = new Map();
 const MATCH_ODDS_CACHE_MS = 10 * 60 * 1000;
 const AUTO_ODDS_MATCH_LIMIT = 20;
 let searchQuery = "";
-let detailsRequestNumber = 0;
 
 
 /* NAIROBI DATE */
@@ -2637,7 +2633,7 @@ function renderEvents() {
                         <div class="odd score-odd">${escapeHTML(status)}</div>
                     `}
                 </div>
-                <div class="market-foot"><div class="market-icon"><i class="fa-regular fa-circle-dollar-to-slot"></i></div><div class="market-count">${canBet ? "1X2 · Match Winner" : escapeHTML(status)}</div><button class="match-details-button" onclick="openMatchDetails(${row.index})">Match details</button></div>
+                <div class="market-foot"><div class="market-icon"><i class="fa-regular fa-circle-dollar-to-slot"></i></div><div class="market-count">${canBet ? "1X2 · Match Winner" : escapeHTML(status)}</div><button class="match-details-button market-toggle" type="button" aria-expanded="false" onclick="toggleMatchMarkets('${matchId}', this)">＋ Markets</button></div><div class="match-markets" id="markets-${matchId}" aria-live="polite"></div>
             </article>`;
     }).join("");
     selectedBets.forEach(bet => {
@@ -2692,6 +2688,111 @@ async function fetchSportScoreMatch(matchId) {
 
     matchOddsCache.set(matchId, { promise });
     return promise;
+}
+
+
+function toggleMatchMarkets(matchId, button) {
+    const panel = document.getElementById(`markets-${matchId}`);
+    if (!panel) return;
+    const opening = !panel.classList.contains("open");
+    panel.classList.toggle("open", opening);
+    button.setAttribute("aria-expanded", opening ? "true" : "false");
+    button.textContent = opening ? "－ Markets" : "＋ Markets";
+    if (!opening || panel.dataset.loaded === "true") return;
+    panel.innerHTML = '<div class="market-loading">Loading all available markets…</div>';
+    loadAllMarkets(matchId, panel);
+}
+
+function marketLabel(market) {
+    return market.name || market.label || market.title || market.key || market.type || "Other market";
+}
+
+function marketOutcomes(market) {
+    const outcomes = [];
+    const rows = Array.isArray(market.rows) ? market.rows : [];
+    rows.forEach(row => {
+        if (!row || typeof row !== "object") return;
+
+        if (["home", "draw", "away"].some(key => row[key] !== undefined)) {
+            [["Home", row.home], ["Draw", row.draw], ["Away", row.away]].forEach(([label, price]) => {
+                const n = Number(price);
+                if (Number.isFinite(n) && n > 1) outcomes.push({label, price:n});
+            });
+            return;
+        }
+
+        const label = row.name || row.outcome || row.label || row.selection || row.value_name || row.handicap || row.total;
+        const price = row.odds ?? row.odd ?? row.price ?? row.value ?? row.rate ?? row.coefficient;
+        const n = Number(price);
+        if (label !== undefined && Number.isFinite(n) && n > 1) {
+            outcomes.push({label:String(label), price:n});
+            return;
+        }
+
+        Object.entries(row).forEach(([key, value]) => {
+            if (["company", "bookmaker", "id", "name", "key", "type", "label"].includes(key.toLowerCase())) return;
+            const v = Number(value);
+            if (Number.isFinite(v) && v > 1) outcomes.push({label:key.replace(/[_-]/g, " "), price:v});
+        });
+    });
+
+    const best = new Map();
+    outcomes.forEach(item => {
+        const key = item.label.toLowerCase();
+        if (!best.has(key) || item.price > best.get(key).price) best.set(key, item);
+    });
+    return [...best.values()];
+}
+
+function renderAllMarkets(matchId, matchData, panel) {
+    const markets = matchData?.match?.odds?.markets || matchData?.odds?.markets || matchData?.markets || [];
+    if (!Array.isArray(markets) || !markets.length) {
+        panel.innerHTML = '<div class="market-unavailable">No additional markets are available for this match.</div>';
+        panel.dataset.loaded = "true";
+        return;
+    }
+
+    const sections = markets.map(market => {
+        const title = marketLabel(market);
+        const outcomes = marketOutcomes(market);
+        if (!outcomes.length) return "";
+        return `<section class="market-group">
+            <div class="market-group-title">${escapeHTML(title)}</div>
+            <div class="market-outcomes">
+                ${outcomes.map(outcome => {
+                    const selection = `${title}: ${outcome.label}`;
+                    return `<button type="button" class="market-outcome"
+                        data-match="${escapeHTML(matchId)}"
+                        data-selection="${escapeHTML(selection)}"
+                        data-odd="${outcome.price.toFixed(2)}"
+                        onclick="selectBet(this)">
+                        <span>${escapeHTML(outcome.label)}</span>
+                        <strong>${outcome.price.toFixed(2)}</strong>
+                    </button>`;
+                }).join("")}
+            </div>
+        </section>`;
+    }).join("");
+
+    panel.innerHTML = sections || '<div class="market-unavailable">Markets were returned, but no usable prices were found.</div>';
+    panel.dataset.loaded = "true";
+
+    selectedBets.forEach(bet => {
+        if (bet.matchId !== matchId) return;
+        panel.querySelectorAll(".market-outcome").forEach(button => {
+            if (button.dataset.selection === bet.selection) button.classList.add("selected");
+        });
+    });
+}
+
+async function loadAllMarkets(matchId, panel) {
+    try {
+        const data = await fetchSportScoreMatch(matchId);
+        renderAllMarkets(matchId, data, panel);
+    } catch (error) {
+        console.warn("Additional markets unavailable:", matchId, error);
+        panel.innerHTML = `<div class="market-unavailable">${escapeHTML(error.message || "Unable to load markets. Please try again.")}</div>`;
+    }
 }
 
 function getBest1X2Prices(matchData) {
@@ -2784,280 +2885,6 @@ async function loadOddsById(matchId) {
 }
 
 
-/* MATCH DETAILS */
-
-function closeMatchDetails() {
-    detailsRequestNumber++;
-    document.getElementById("detailsOverlay").classList.remove("show");
-}
-
-function detailSection(title, content) {
-    return `
-        <section class="details-section">
-            <h3>${escapeHTML(title)}</h3>
-            ${content}
-        </section>
-    `;
-}
-
-function detailRow(label, value) {
-    return `
-        <div class="details-row">
-            <span>${escapeHTML(label)}</span>
-            <strong>${escapeHTML(value ?? "—")}</strong>
-        </div>
-    `;
-}
-
-function getDetailEvents(data) {
-    if (!Array.isArray(data)) return [];
-
-    return data.filter(event => {
-        const status = String(event?.fixture?.status?.short || "").toUpperCase();
-        const home = event?.goals?.home;
-        const away = event?.goals?.away;
-
-        return ["FT", "AET", "PEN"].includes(status) &&
-            home !== null && home !== undefined &&
-            away !== null && away !== undefined;
-    });
-}
-
-function detailSeasonLabel(actualSeasons, key) {
-    const season = actualSeasons && actualSeasons[key];
-    return season ? ` · ${season} season` : "";
-}
-
-function renderRecentMatches(events) {
-    if (!events.length) {
-        return `<div class="details-muted">No recent completed results available.</div>`;
-    }
-
-    return events.map(event => {
-        const home = event.teams?.home?.name || "Home";
-        const away = event.teams?.away?.name || "Away";
-        const homeGoals = event.goals?.home ?? "—";
-        const awayGoals = event.goals?.away ?? "—";
-
-        const date = event.fixture?.date
-            ? new Date(event.fixture.date).toLocaleDateString("en-GB", {
-                timeZone: TIME_ZONE
-            })
-            : "";
-
-        return `
-            <div class="details-row">
-                <span>
-                    ${escapeHTML(home)} - ${escapeHTML(away)}
-                    <br>
-                    <small class="details-muted">${escapeHTML(date)}</small>
-                </span>
-                <strong>${escapeHTML(homeGoals)} - ${escapeHTML(awayGoals)}</strong>
-            </div>
-        `;
-    }).join("");
-}
-
-function renderTeamStatistics(data) {
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-        return `<div class="details-muted">Statistics unavailable for this team and season.</div>`;
-    }
-
-    const fixtures = data.fixtures || {};
-    const played = Number(fixtures.played?.total);
-
-    if (!Number.isFinite(played) || played <= 0) {
-        return `<div class="details-muted">Statistics unavailable for this team and season.</div>`;
-    }
-
-    return [
-        detailRow("Matches played", fixtures.played?.total),
-        detailRow("Wins", fixtures.wins?.total),
-        detailRow("Draws", fixtures.draws?.total),
-        detailRow("Losses", fixtures.loses?.total),
-        detailRow("Goals scored", data.goals?.for?.total?.total),
-        detailRow("Goals conceded", data.goals?.against?.total?.total)
-    ].join("");
-}
-
-function renderStandings(data) {
-    const league = data?.[0]?.league;
-    const standings = league?.standings?.[0];
-
-    if (!Array.isArray(standings) || !standings.length) {
-        return `<div class="details-muted">League standings unavailable for the available seasons.</div>`;
-    }
-
-    const rows = standings.map(team => `
-        <tr>
-            <td>${escapeHTML(team.rank)}</td>
-            <td style="text-align:left">${escapeHTML(team.team?.name || "—")}</td>
-            <td>${escapeHTML(team.all?.played ?? "—")}</td>
-            <td>${escapeHTML(team.all?.win ?? "—")}</td>
-            <td>${escapeHTML(team.all?.draw ?? "—")}</td>
-            <td>${escapeHTML(team.all?.lose ?? "—")}</td>
-            <td>${escapeHTML(team.points ?? "—")}</td>
-        </tr>
-    `).join("");
-
-    return `
-        <div style="overflow-x:auto">
-            <table class="details-table">
-                <thead>
-                    <tr>
-                        <th>#</th><th>Team</th><th>P</th>
-                        <th>W</th><th>D</th><th>L</th><th>Pts</th>
-                    </tr>
-                </thead>
-                <tbody>${rows}</tbody>
-            </table>
-        </div>
-    `;
-}
-
-async function openMatchDetails(index) {
-    const item = allEvents[index];
-    if (!item) return;
-
-    const info = getEventInfo(item);
-    const overlay = document.getElementById("detailsOverlay");
-    const content = document.getElementById("detailsContent");
-
-    const thisDetailsRequest = ++detailsRequestNumber;
-
-    overlay.classList.add("show");
-
-    content.innerHTML = `
-        <div class="details-match-title">
-            ${escapeHTML(info.homeName)}
-            <br>VS<br>
-            ${escapeHTML(info.awayName)}
-            <div class="details-muted">${escapeHTML(info.league)}</div>
-        </div>
-        <div class="details-loading">Loading match information...</div>
-    `;
-
-    if (
-        currentSport !== "football" ||
-        !info.homeId ||
-        !info.awayId ||
-        !info.leagueId ||
-        !info.season
-    ) {
-        content.innerHTML = `
-            <div class="details-match-title">
-                ${escapeHTML(info.homeName)}<br>VS<br>${escapeHTML(info.awayName)}
-                <div class="details-muted">${escapeHTML(info.league)}</div>
-            </div>
-            <div class="details-section">
-                <div class="details-muted">
-                    Detailed information is unavailable because this fixture
-                    does not contain all the required team, league or season IDs.
-                </div>
-            </div>
-        `;
-        return;
-    }
-
-    const params = new URLSearchParams({
-        home: info.homeId,
-        away: info.awayId,
-        league: info.leagueId,
-        season: info.season
-    });
-
-    try {
-        const response = await fetch(
-            `${SPORTS_API_BASE}/api/football/match-details?${params}`,
-            {
-                headers: {"Accept": "application/json"},
-                cache: "no-store"
-            }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || "Unable to load match details.");
-        }
-
-        if (
-            thisDetailsRequest !== detailsRequestNumber ||
-            !overlay.classList.contains("show")
-        ) return;
-
-        const details = data.details || {};
-
-        const homeForm = getDetailEvents(details.homeForm);
-        const awayForm = getDetailEvents(details.awayForm);
-        const headToHead = getDetailEvents(details.headToHead);
-
-        content.innerHTML = `
-            <div class="details-match-title">
-                ${escapeHTML(info.homeName)}
-                <br>VS<br>
-                ${escapeHTML(info.awayName)}
-                <div class="details-muted">${escapeHTML(info.league)}</div>
-            </div>
-
-            ${detailSection(
-                `${info.homeName} — RECENT MATCHES${detailSeasonLabel(data.actualSeasons, "homeForm")}`,
-                renderRecentMatches(homeForm)
-            )}
-
-            ${detailSection(
-                `${info.awayName} — RECENT MATCHES${detailSeasonLabel(data.actualSeasons, "awayForm")}`,
-                renderRecentMatches(awayForm)
-            )}
-
-            ${detailSection(
-                "HEAD-TO-HEAD",
-                renderRecentMatches(headToHead)
-            )}
-
-            ${detailSection(
-                `${info.homeName} — TEAM STATISTICS${detailSeasonLabel(data.actualSeasons, "homeStatistics")}`,
-                renderTeamStatistics(details.homeStatistics)
-            )}
-
-            ${detailSection(
-                `${info.awayName} — TEAM STATISTICS${detailSeasonLabel(data.actualSeasons, "awayStatistics")}`,
-                renderTeamStatistics(details.awayStatistics)
-            )}
-
-            ${detailSection(
-                `LEAGUE STANDINGS${detailSeasonLabel(data.actualSeasons, "standings")}`,
-                renderStandings(details.standings)
-            )}
-
-            <div class="refresh-note">
-                Statistics supplied by API-SPORTS.
-                Some competitions may not have all information available.
-            </div>
-        `;
-
-    } catch (error) {
-        console.error("Match details error:", error);
-
-        if (
-            thisDetailsRequest !== detailsRequestNumber ||
-            !overlay.classList.contains("show")
-        ) return;
-
-        content.innerHTML = `
-            <div class="details-match-title">
-                ${escapeHTML(info.homeName)}<br>VS<br>${escapeHTML(info.awayName)}
-            </div>
-            <div class="details-section details-error">
-                ${escapeHTML(error.message)}
-                <br><br>
-                Please try again later.
-            </div>
-        `;
-    }
-}
-
-
 /* HTML SAFETY */
 
 function escapeHTML(value) {
@@ -3106,7 +2933,7 @@ function selectBet(button){
             selectedBets.push(bet);
         }
 
-        match.querySelectorAll(".odd").forEach(btn => {
+        match.querySelectorAll(".odd, .market-outcome").forEach(btn => {
             btn.classList.toggle("selected", btn === button);
         });
     }
@@ -3127,7 +2954,7 @@ function removeBet(matchId){
     );
 
     // Clear the selected colour on every odds button for this match.
-    document.querySelectorAll(".odd").forEach(button => {
+    document.querySelectorAll(".odd, .market-outcome").forEach(button => {
         if(button.dataset.match === matchId){
             button.classList.remove("selected");
         }
@@ -3244,7 +3071,6 @@ function renderBetSlip(){
 
                     <div class="selected-choice">
                         ${escapeHTML(bet.selection)}
-                        • 1X2
                     </div>
 
                     <div class="selected-odd">
@@ -3386,7 +3212,7 @@ function restoreBets(){
 
 
                 match
-                    .querySelectorAll(".odd")
+                    .querySelectorAll(".odd, .market-outcome")
                     .forEach(button=>{
 
                         if(
@@ -3434,7 +3260,7 @@ function clearBets(){
 
 
     document
-        .querySelectorAll(".odd")
+        .querySelectorAll(".odd, .market-outcome")
         .forEach(button=>{
             button.classList.remove(
                 "selected"
@@ -3523,7 +3349,6 @@ function closeBetSlipOutside(event){
 document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
         closeMenu();
-        closeMatchDetails();
     }
 });
 
