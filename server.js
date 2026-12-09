@@ -371,6 +371,46 @@ function normalizeTeamName(value) {
 // THE ODDS API
 // ======================================================
 
+const SOCCER_MARKET_ALLOWLIST = new Set([
+    'h2h', 'double_chance', 'btts', 'draw_no_bet', 'spreads', 'totals',
+    'alternate_spreads', 'alternate_totals', 'team_totals',
+    'alternate_team_totals', 'correct_score', 'correct_score_h1',
+    'halftime_fulltime', 'h2h_h1', 'totals_h1', 'alternate_totals_corners',
+    'alternate_spreads_corners', 'corners_1x2',
+    'alternate_team_totals_corners', 'alternate_totals_cards',
+    'alternate_spreads_cards'
+]);
+
+function closeTeamMatch(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+
+    // Avoid matching very short names against unrelated clubs.
+    return Math.min(a.length, b.length) >= 7 &&
+        (a.includes(b) || b.includes(a));
+}
+
+function dayDistance(a, b) {
+    if (!a || !b) return null;
+
+    const ta = Date.parse(a);
+    const tb = Date.parse(b);
+
+    if (!Number.isFinite(ta) || !Number.isFinite(tb)) {
+        return null;
+    }
+
+    return Math.abs(ta - tb) / 86400000;
+}
+
+function oddsQuota(headers) {
+    return {
+        remaining: headers['x-requests-remaining'] || null,
+        used: headers['x-requests-used'] || null,
+        last: headers['x-requests-last'] || null
+    };
+}
+
 async function handleOdds(url, res, action) {
 
     const apiKey = process.env.ODDS_API_KEY;
@@ -388,7 +428,7 @@ async function handleOdds(url, res, action) {
 
         // ----------------------------------------------
         // FIND MATCH
-        // GET /api/odds/find?home=...&away=...
+        // /api/odds/find?home=...&away=...&date=...&league=...
         // ----------------------------------------------
 
         if (action === 'find') {
@@ -401,6 +441,12 @@ async function handleOdds(url, res, action) {
                 url.searchParams.get('away')
             );
 
+            const targetDate = url.searchParams.get('date') || '';
+
+            const targetLeague = normalizeTeamName(
+                url.searchParams.get('league') || ''
+            );
+
             if (!home || !away) {
                 send(res, 400, {
                     success: false,
@@ -409,7 +455,9 @@ async function handleOdds(url, res, action) {
                 return;
             }
 
-            const cacheKey = `find:${home}:${away}`;
+            const cacheKey =
+                `find:${home}:${away}:${targetDate.slice(0, 10)}:${targetLeague}`;
+
             const cached = ODDS_CACHE.get(cacheKey);
 
             if (
@@ -428,10 +476,14 @@ async function handleOdds(url, res, action) {
             const soccerSports = (
                 sportsResult.data || []
             ).filter(sport =>
-                String(sport.key || '').startsWith('soccer_')
+                String(sport.key || '').startsWith('soccer_') &&
+                sport.active !== false
             );
 
-            const matches = [];
+            const candidates = [];
+
+            // Search all soccer competitions rather than stopping
+            // at the first competition with a possible team match.
 
             for (const sport of soccerSports) {
 
@@ -452,46 +504,75 @@ async function handleOdds(url, res, action) {
                             event.away_team
                         );
 
-                        const homeMatches =
-                            eventHome === home ||
-                            eventHome.includes(home) ||
-                            home.includes(eventHome);
-
-                        const awayMatches =
-                            eventAway === away ||
-                            eventAway.includes(away) ||
-                            away.includes(eventAway);
-
-                        if (homeMatches && awayMatches) {
-
-                            matches.push({
-                                id: event.id,
-                                sportKey: sport.key,
-                                sportTitle: sport.title,
-                                homeTeam: event.home_team,
-                                awayTeam: event.away_team,
-                                commenceTime: event.commence_time
-                            });
+                        if (
+                            !closeTeamMatch(eventHome, home) ||
+                            !closeTeamMatch(eventAway, away)
+                        ) {
+                            continue;
                         }
+
+                        const dateDiff = dayDistance(
+                            event.commence_time,
+                            targetDate
+                        );
+
+                        const leagueText = normalizeTeamName(
+                            sport.title ||
+                            sport.key.replace(/^soccer_/, '')
+                        );
+
+                        const leagueMatch = !!targetLeague &&
+                            (
+                                leagueText.includes(targetLeague) ||
+                                targetLeague.includes(leagueText)
+                            );
+
+                        candidates.push({
+                            id: event.id,
+                            sportKey: sport.key,
+                            sportTitle: sport.title || sport.key,
+                            homeTeam: event.home_team,
+                            awayTeam: event.away_team,
+                            commenceTime: event.commence_time,
+                            dateDifferenceDays: dateDiff,
+                            leagueMatch
+                        });
                     }
 
                 } catch (error) {
 
                     console.log(
-                        `Skipping ${sport.key}:`,
-                        error.message
+                        `Skipping ${sport.key}: ${error.message}`
                     );
                 }
-
-                if (matches.length) {
-                    break;
-                }
             }
+
+            candidates.sort((a, b) => {
+
+                const dateA = a.dateDifferenceDays == null
+                    ? 999
+                    : a.dateDifferenceDays;
+
+                const dateB = b.dateDifferenceDays == null
+                    ? 999
+                    : b.dateDifferenceDays;
+
+                if (dateA !== dateB) {
+                    return dateA - dateB;
+                }
+
+                if (a.leagueMatch !== b.leagueMatch) {
+                    return a.leagueMatch ? -1 : 1;
+                }
+
+                return Date.parse(a.commenceTime || 0) -
+                    Date.parse(b.commenceTime || 0);
+            });
 
             const result = {
                 success: true,
                 provider: 'The Odds API',
-                matches
+                matches: candidates.slice(0, 10)
             };
 
             ODDS_CACHE.set(cacheKey, {
@@ -505,7 +586,7 @@ async function handleOdds(url, res, action) {
 
         // ----------------------------------------------
         // GET MATCH ODDS
-        // GET /api/odds/event?sportKey=...&eventId=...
+        // /api/odds/event?sportKey=...&eventId=...
         // ----------------------------------------------
 
         if (action === 'event') {
@@ -529,10 +610,8 @@ async function handleOdds(url, res, action) {
                 return;
             }
 
-            const markets = SOCCER_MARKETS.join(',');
-
             const cacheKey =
-                `event:${sportKey}:${eventId}:${markets}`;
+                `event:${sportKey}:${eventId}:discovered-markets`;
 
             const cached = ODDS_CACHE.get(cacheKey);
 
@@ -544,32 +623,60 @@ async function handleOdds(url, res, action) {
                 return;
             }
 
-            const path =
+            // Discover the markets that bookmakers actually list
+            // for this particular event.
+
+            const marketPath =
+                `/v4/sports/${encodeURIComponent(sportKey)}` +
+                `/events/${encodeURIComponent(eventId)}/markets/` +
+                `?apiKey=${encodeURIComponent(apiKey)}&regions=uk`;
+
+            const discovered = await fetchJsonHttps(
+                'api.the-odds-api.com',
+                marketPath
+            );
+
+            const available = new Set();
+
+            for (const bookmaker of discovered.data?.bookmakers || []) {
+
+                for (const market of bookmaker.markets || []) {
+
+                    if (
+                        market.key &&
+                        SOCCER_MARKET_ALLOWLIST.has(market.key)
+                    ) {
+                        available.add(market.key);
+                    }
+                }
+            }
+
+            // Request the featured match-winner market as well.
+            available.add('h2h');
+
+            const markets = [...available];
+
+            const oddsPath =
                 `/v4/sports/${encodeURIComponent(sportKey)}` +
                 `/events/${encodeURIComponent(eventId)}/odds/` +
                 `?apiKey=${encodeURIComponent(apiKey)}` +
                 `&regions=uk` +
-                `&markets=${encodeURIComponent(markets)}` +
+                `&markets=${encodeURIComponent(markets.join(','))}` +
                 `&oddsFormat=decimal` +
                 `&dateFormat=iso`;
 
-            const result = await fetchJsonHttps(
+            const oddsResult = await fetchJsonHttps(
                 'api.the-odds-api.com',
-                path
+                oddsPath
             );
 
             const data = {
                 success: true,
                 provider: 'The Odds API',
-                event: result.data,
-                quota: {
-                    remaining:
-                        result.headers['x-requests-remaining'] || null,
-                    used:
-                        result.headers['x-requests-used'] || null,
-                    last:
-                        result.headers['x-requests-last'] || null
-                }
+                event: oddsResult.data,
+                availableMarkets: markets,
+                quota: oddsQuota(oddsResult.headers),
+                marketDiscoveryQuota: oddsQuota(discovered.headers)
             };
 
             ODDS_CACHE.set(cacheKey, {
