@@ -1982,7 +1982,7 @@ const matchOddsCache = new Map();
 const matchOddsMeta = new Map();
 const dedicatedOddsCache = new Map();
 const MATCH_ODDS_CACHE_MS = 10 * 60 * 1000;
-const AUTO_ODDS_MATCH_LIMIT = 20;
+const AUTO_ODDS_MATCH_LIMIT = Number.POSITIVE_INFINITY;
 let searchQuery = "";
 
 
@@ -2590,6 +2590,12 @@ function renderEvents() {
     const container = document.getElementById("matchesContainer");
     if (!container) return;
 
+    // Only show sports for which this project currently has bookmaker odds.
+    if (currentSport !== "football") {
+        container.innerHTML = '<div class="data-message">Bookmaker odds are currently available for Soccer only. Other sports are hidden until odds are connected.</div>';
+        return;
+    }
+
     const events = allEvents.map((item, index) => {
         const info = getEventInfo(item);
         return { item, index, info, definitelyFinished: isDefinitelyFinished(item, info) };
@@ -2947,6 +2953,39 @@ function getBest1X2Prices(matchData) {
     return best.home || best.draw || best.away ? best : null;
 }
 
+function removeMatchWithoutOdds(matchId) {
+    const article = [...document.querySelectorAll(".match")].find(
+        element => element.querySelector(`[data-odds-match="${CSS.escape(matchId)}"]`)
+    );
+    if (!article) return;
+
+    // Remember the league heading before removing the match.
+    let leagueHeading = article.previousElementSibling;
+    while (leagueHeading && !leagueHeading.classList.contains("league-break")) {
+        leagueHeading = leagueHeading.previousElementSibling;
+    }
+    article.remove();
+
+    // Remove the heading only when that league has no remaining matches.
+    if (leagueHeading) {
+        let next = leagueHeading.nextElementSibling;
+        let hasMatch = false;
+        while (next && !next.classList.contains("league-break")) {
+            if (next.classList.contains("match")) {
+                hasMatch = true;
+                break;
+            }
+            next = next.nextElementSibling;
+        }
+        if (!hasMatch) leagueHeading.remove();
+    }
+
+    const container = document.getElementById("matchesContainer");
+    if (container && !container.querySelector(".match")) {
+        container.innerHTML = '<div class="data-message">No matches with available bookmaker odds for this selection. Try another date or refresh.</div>';
+    }
+}
+
 function paintOddsForMatch(matchId, prices, unavailable = false) {
     document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`).forEach(cell => {
         const outcome = cell.dataset.oddsOutcome, value = prices && prices[outcome];
@@ -2964,6 +3003,13 @@ function paintOddsForMatch(matchId, prices, unavailable = false) {
             cell.title = unavailable ? "Odds unavailable" : "Loading odds";
         }
     });
+
+    const hasAnyOdds = Boolean(prices && (
+        prices.home || prices.draw || prices.away
+    ));
+    if (!hasAnyOdds && unavailable) {
+        removeMatchWithoutOdds(matchId);
+    }
 }
 
 async function loadOneMatchOdds(item, info) {
@@ -2982,7 +3028,7 @@ async function loadOddsForMatches(rows) {
     if (currentSport !== "football" || !rows.length) return;
 
     const validRows = rows.filter(row => getMatchIdForOdds(row.item, row.info));
-    const autoRows = validRows.slice(0, AUTO_ODDS_MATCH_LIMIT);
+    const autoRows = validRows;
     const pending = [...autoRows];
     const workers = Array.from({ length: 3 }, async () => {
         while (pending.length) {
@@ -2993,11 +3039,7 @@ async function loadOddsForMatches(rows) {
     });
     await Promise.all(workers);
 
-    validRows.slice(AUTO_ODDS_MATCH_LIMIT).forEach(row => {
-        const matchId = getMatchIdForOdds(row.item, row.info);
-        const cells = document.querySelectorAll(`[data-odds-match="${CSS.escape(matchId)}"]`);
-        cells.forEach(cell => { cell.disabled = false; cell.textContent = "Load"; cell.onclick = () => loadOddsById(matchId); });
-    });
+
 }
 
 async function loadOddsById(matchId) {
