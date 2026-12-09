@@ -1981,10 +1981,14 @@ let requestNumber = 0;
 const matchOddsCache = new Map();
 const matchOddsMeta = new Map();
 const dedicatedOddsCache = new Map();
+const matchedOddsEvents = new Map();
+const bulkOddsCache = new Map();
+const oddsBoardInFlight = new Map();
 const MATCH_ODDS_CACHE_MS = 3 * 60 * 1000;
 const ODDS_NEGATIVE_CACHE_MS = 2 * 60 * 1000;
+const BULK_ODDS_CACHE_MS = 55 * 1000;
+const BULK_ODDS_SESSION_PREFIX = "joskev_h2h_v1:";
 const ODDS_SESSION_CACHE_PREFIX = "joskev_odds_v2:";
-const AUTO_ODDS_MATCH_LIMIT = Number.POSITIVE_INFINITY;
 let searchQuery = "";
 
 
@@ -2012,6 +2016,47 @@ function writeOddsSessionCache(matchId, entry) {
     } catch (_) {
         // Storage may be unavailable or full; the in-memory cache still works.
     }
+}
+
+function readBulkOddsSessionCache(matchId) {
+    try {
+        const raw = sessionStorage.getItem(BULK_ODDS_SESSION_PREFIX + matchId);
+        if (!raw) return null;
+        const entry = JSON.parse(raw);
+        if (!entry || !entry.expiresAt || entry.expiresAt <= Date.now()) {
+            sessionStorage.removeItem(BULK_ODDS_SESSION_PREFIX + matchId);
+            return null;
+        }
+        return entry;
+    } catch (_) {
+        return null;
+    }
+}
+
+function writeBulkOddsSessionCache(matchId, entry) {
+    try {
+        sessionStorage.setItem(
+            BULK_ODDS_SESSION_PREFIX + matchId,
+            JSON.stringify(entry)
+        );
+    } catch (_) {
+        // The in-memory cache remains available when sessionStorage is full or disabled.
+    }
+}
+
+function getBulkOddsCache(matchId) {
+    let entry = bulkOddsCache.get(String(matchId));
+    if (!entry) {
+        entry = readBulkOddsSessionCache(String(matchId));
+        if (entry) bulkOddsCache.set(String(matchId), entry);
+    }
+    return entry && entry.expiresAt > Date.now() ? entry : null;
+}
+
+function setBulkOddsCache(matchId, entry) {
+    const key = String(matchId);
+    bulkOddsCache.set(key, entry);
+    writeBulkOddsSessionCache(key, entry);
 }
 
 function getFixtureRefreshFingerprint(items) {
@@ -2997,30 +3042,41 @@ async function fetchDedicatedOdds(matchId) {
     if (!teams) throw new Error("Could not identify the teams for this fixture.");
 
     try {
-        const findUrl = new URL(`${SPORTS_API_BASE}/api/odds/find`);
-        findUrl.searchParams.set("home", teams.home);
-        findUrl.searchParams.set("away", teams.away);
-        if (teams.kickoff) findUrl.searchParams.set("kickoff", teams.kickoff);
+        // The initial fixture board already matched this fixture to an Odds API event.
+        // Reuse that mapping so opening More Markets does not perform another team search.
+        let event = matchedOddsEvents.get(String(matchId)) || null;
 
-        const findResponse = await fetch(findUrl.toString(), {
-            cache: "no-store",
-            headers: { Accept: "application/json" }
-        });
-        const findText = await findResponse.text();
-        let findData;
-        try {
-            findData = findText ? JSON.parse(findText) : {};
-        } catch (_) {
-            throw new Error(`Odds search returned an invalid response (${findResponse.status}).`);
-        }
-        if (!findResponse.ok || !findData.success) {
-            throw new Error(findData.error || "Could not find this match in the bookmaker odds feed.");
-        }
-        if (!Array.isArray(findData.matches) || !findData.matches.length) {
-            throw new Error("This match is not currently covered by the connected bookmaker odds provider.");
+        if (!event) {
+            const findUrl = new URL(`${SPORTS_API_BASE}/api/odds/find`);
+            findUrl.searchParams.set("home", teams.home);
+            findUrl.searchParams.set("away", teams.away);
+            if (teams.kickoff) findUrl.searchParams.set("kickoff", teams.kickoff);
+
+            const findResponse = await fetch(findUrl.toString(), {
+                cache: "no-store",
+                headers: { Accept: "application/json" }
+            });
+            const findText = await findResponse.text();
+            let findData;
+            try {
+                findData = findText ? JSON.parse(findText) : {};
+            } catch (_) {
+                throw new Error(`Odds search returned an invalid response (${findResponse.status}).`);
+            }
+            if (!findResponse.ok || !findData.success) {
+                throw new Error(findData.error || "Could not find this match in the bookmaker odds feed.");
+            }
+            if (!Array.isArray(findData.matches) || !findData.matches.length) {
+                throw new Error("This match is not currently covered by the connected bookmaker odds provider.");
+            }
+            event = findData.matches[0];
+            matchedOddsEvents.set(String(matchId), event);
         }
 
-        const event = findData.matches[0];
+        if (!event.id || !event.sportKey) {
+            throw new Error("The bookmaker event mapping is incomplete. Please refresh the fixtures.");
+        }
+
         const oddsUrl = new URL(`${SPORTS_API_BASE}/api/odds/event`);
         oddsUrl.searchParams.set("sportKey", event.sportKey);
         oddsUrl.searchParams.set("eventId", event.id);
@@ -3195,33 +3251,222 @@ function paintOddsForMatch(matchId, prices, unavailable = false) {
     if (!hasAnyOdds && unavailable) removeMatchWithoutOdds(matchId);
 }
 
-async function loadOneMatchOdds(item, info) {
-    const matchId = getMatchIdForOdds(item, info);
-    if (!matchId) return;
+function normalizeOddsBoardEvent(event) {
+    const marketMap = new Map();
+    (event?.bookmakers || []).forEach(bookmaker => {
+        (bookmaker.markets || []).forEach(market => {
+            const key = String(market.key || market.name || "other");
+            if (!marketMap.has(key)) {
+                marketMap.set(key, {
+                    key,
+                    name: market.title || key,
+                    outcomes: [],
+                    bookmakers: []
+                });
+            }
+            const target = marketMap.get(key);
+            target.bookmakers.push(bookmaker.title || bookmaker.key || "Bookmaker");
+            (market.outcomes || []).forEach(outcome => {
+                if (Number(outcome.price) > 1) {
+                    target.outcomes.push({
+                        name: outcome.name,
+                        price: outcome.price,
+                        point: outcome.point
+                    });
+                }
+            });
+        });
+    });
+
+    return {
+        success: true,
+        markets: [...marketMap.values()],
+        event: {
+            home_team: event?.home_team || "",
+            away_team: event?.away_team || "",
+            commence_time: event?.commence_time || ""
+        },
+        availableMarkets: ["h2h"]
+    };
+}
+
+async function requestOddsBoard(fixtures) {
+    const response = await fetch(`${SPORTS_API_BASE}/api/odds/board`, {
+        method: "POST",
+        mode: "cors",
+        cache: "no-store",
+        headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ fixtures })
+    });
+
+    const responseText = await response.text();
+    let data;
     try {
-        const data = await fetchDedicatedOdds(String(matchId));
-        paintOddsForMatch(matchId, getBestDedicated1X2Prices(data, matchId), true);
-    } catch (error) {
-        console.warn("Bookmaker odds unavailable:", matchId, error.message);
-        paintOddsForMatch(matchId, null, true);
+        data = responseText ? JSON.parse(responseText) : {};
+    } catch (_) {
+        throw new Error(`Odds board returned an invalid response (${response.status}).`);
     }
+    if (!response.ok || !data.success || !Array.isArray(data.matches)) {
+        throw new Error(data.error || `Odds board request failed (${response.status}).`);
+    }
+    return data;
+}
+
+function applyOddsBoardResult(row, result) {
+    const matchId = String(getMatchIdForOdds(row.item, row.info));
+    const matchedEvent = result?.matchedEvent || null;
+    if (matchedEvent?.id && matchedEvent?.sportKey) {
+        matchedOddsEvents.set(matchId, matchedEvent);
+        const cardMatchId = matchId.replace(/[^a-zA-Z0-9_-]/g, "_");
+        matchedOddsEvents.set(cardMatchId, matchedEvent);
+    }
+
+    if (result?.found && result.event) {
+        const normalized = normalizeOddsBoardEvent(result.event);
+        const prices = getBestDedicated1X2Prices(normalized, matchId);
+        if (prices && (prices.home || prices.draw || prices.away)) {
+            setBulkOddsCache(matchId, {
+                prices,
+                matchedEvent,
+                expiresAt: Date.now() + BULK_ODDS_CACHE_MS
+            });
+            paintOddsForMatch(matchId, prices, true);
+            return;
+        }
+
+        // The event has bookmaker data but the 1X2 outcomes do not map reliably.
+        // Keep the fixture visible and let More Markets load its full market list on demand.
+        setBulkOddsCache(matchId, {
+            prices: null,
+            matchedEvent,
+            mappingIssue: true,
+            expiresAt: Date.now() + BULK_ODDS_CACHE_MS
+        });
+        paintOddsForMatch(matchId, null, false);
+        return;
+    }
+
+    setBulkOddsCache(matchId, {
+        noOdds: true,
+        matchedEvent,
+        expiresAt: Date.now() + ODDS_NEGATIVE_CACHE_MS
+    });
+    paintOddsForMatch(matchId, null, true);
 }
 
 async function loadOddsForMatches(rows) {
     if (currentSport !== "football" || !rows.length) return;
 
-    const validRows = rows.filter(row => getMatchIdForOdds(row.item, row.info));
-    const autoRows = validRows;
-    const pending = [...autoRows];
-    const workers = Array.from({ length: 3 }, async () => {
-        while (pending.length) {
-            const row = pending.shift();
-            if (!row) return;
-            await loadOneMatchOdds(row.item, row.info);
-        }
-    });
-    await Promise.all(workers);
+    const uniqueRows = [];
+    const seen = new Set();
+    for (const row of rows) {
+        const id = getMatchIdForOdds(row.item, row.info);
+        if (!id || seen.has(String(id))) continue;
+        seen.add(String(id));
+        uniqueRows.push(row);
+    }
 
+    const pending = [];
+    for (const row of uniqueRows) {
+        const matchId = String(getMatchIdForOdds(row.item, row.info));
+        const cached = getBulkOddsCache(matchId);
+        if (cached) {
+            if (cached.matchedEvent?.id && cached.matchedEvent?.sportKey) {
+                matchedOddsEvents.set(matchId, cached.matchedEvent);
+                const cardMatchId = matchId.replace(/[^a-zA-Z0-9_-]/g, "_");
+                matchedOddsEvents.set(cardMatchId, cached.matchedEvent);
+            }
+            if (cached.noOdds) {
+                paintOddsForMatch(matchId, null, true);
+            } else {
+                paintOddsForMatch(matchId, cached.prices || null, false);
+            }
+            continue;
+        }
+
+        // A match whose expanded markets were previously loaded already has a full odds response.
+        let detailed = dedicatedOddsCache.get(matchId);
+        if (!detailed) detailed = readOddsSessionCache(matchId);
+        if (detailed?.data && detailed.expiresAt > Date.now()) {
+            const prices = getBestDedicated1X2Prices(detailed.data, matchId);
+            if (prices) {
+                const event = matchedOddsEvents.get(matchId) || null;
+                setBulkOddsCache(matchId, {
+                    prices,
+                    matchedEvent: event,
+                    expiresAt: Date.now() + BULK_ODDS_CACHE_MS
+                });
+                paintOddsForMatch(matchId, prices, true);
+                continue;
+            }
+        }
+
+        pending.push(row);
+    }
+
+    if (!pending.length) return;
+
+    // The backend accepts up to 120 fixtures and groups them by competition.
+    // This replaces two provider calls per fixture with one grouped board request.
+    const chunks = [];
+    for (let i = 0; i < pending.length; i += 120) {
+        chunks.push(pending.slice(i, i + 120));
+    }
+
+    await Promise.all(chunks.map(async chunk => {
+        const ids = chunk.map(row => String(getMatchIdForOdds(row.item, row.info))).sort();
+        const requestKey = ids.join("|");
+        let request = oddsBoardInFlight.get(requestKey);
+
+        if (!request) {
+            const fixtures = chunk.map(row => {
+                const info = row.info;
+                const id = String(getMatchIdForOdds(row.item, info));
+                const meta = matchOddsMeta.get(id) || {};
+                return {
+                    id,
+                    home: meta.home || info.homeName,
+                    away: meta.away || info.awayName,
+                    kickoff: meta.kickoff || ""
+                };
+            });
+            request = requestOddsBoard(fixtures);
+            oddsBoardInFlight.set(requestKey, request);
+        }
+
+        try {
+            const data = await request;
+            const results = new Map(
+                data.matches.map(result => [String(result.fixtureId), result])
+            );
+            chunk.forEach(row => {
+                const id = String(getMatchIdForOdds(row.item, row.info));
+                const result = results.get(id);
+                if (result) {
+                    applyOddsBoardResult(row, result);
+                } else {
+                    // Missing rows indicate a partial provider response, not confirmed lack of odds.
+                    paintOddsForMatch(id, null, false);
+                }
+            });
+        } catch (error) {
+            console.warn("Bookmaker odds board temporarily unavailable:", error.message);
+            chunk.forEach(row => {
+                const id = String(getMatchIdForOdds(row.item, row.info));
+                paintOddsForMatch(id, null, false);
+                document.querySelectorAll(`[data-odds-match="${CSS.escape(id)}"]`).forEach(cell => {
+                    cell.title = "Bookmaker odds are temporarily unavailable. They will retry on the next refresh.";
+                });
+            });
+        } finally {
+            if (oddsBoardInFlight.get(requestKey) === request) {
+                oddsBoardInFlight.delete(requestKey);
+            }
+        }
+    }));
 }
 
 async function loadOddsById(matchId) {
