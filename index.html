@@ -1982,7 +1982,14 @@ const matchOddsCache = new Map();
 const matchOddsMeta = new Map();
 const dedicatedOddsCache = new Map();
 const MATCH_ODDS_CACHE_MS = 10 * 60 * 1000;
-const AUTO_ODDS_MATCH_LIMIT = 20;
+// Automatically price only the first few fixtures. The rest can be loaded on demand.
+const AUTO_ODDS_MATCH_LIMIT = 5;
+const ODDS_REQUEST_GAP_MS = 900;
+const ODDS_RATE_LIMIT_COOLDOWN_MS = 60 * 1000;
+const dedicatedOddsInFlight = new Map();
+let oddsRequestChain = Promise.resolve();
+let lastOddsRequestAt = 0;
+let oddsRateLimitUntil = 0;
 let searchQuery = "";
 
 
@@ -2885,51 +2892,100 @@ function renderAllMarkets(matchId, matchData, panel) {
     });
 }
 
+async function fetchOddsJsonQueued(url) {
+    const run = async () => {
+        const now = Date.now();
+        if (oddsRateLimitUntil > now) {
+            const seconds = Math.ceil((oddsRateLimitUntil - now) / 1000);
+            throw new Error(`Bookmaker provider is temporarily rate-limiting requests. Please wait ${seconds} seconds and try again.`);
+        }
+        const wait = Math.max(0, ODDS_REQUEST_GAP_MS - (now - lastOddsRequestAt));
+        if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+        lastOddsRequestAt = Date.now();
+        const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
+        let data;
+        try { data = await response.json(); }
+        catch { data = {}; }
+        const message = data.error || data.message || `Bookmaker request failed (HTTP ${response.status}).`;
+        if (!response.ok || data.success === false) {
+            if (response.status === 429 || /too frequent|rate.?limit|requests are too frequent/i.test(message)) {
+                oddsRateLimitUntil = Date.now() + ODDS_RATE_LIMIT_COOLDOWN_MS;
+                throw new Error("The bookmaker provider is receiving too many requests. Odds loading is paused for 60 seconds; please try again shortly.");
+            }
+            throw new Error(message);
+        }
+        return data;
+    };
+    const task = oddsRequestChain.then(run, run);
+    oddsRequestChain = task.catch(() => {});
+    return task;
+}
+
 async function fetchDedicatedOdds(matchId) {
     const cached = dedicatedOddsCache.get(matchId);
-    if (cached && cached.expiresAt > Date.now()) return cached.data;
-    const teams = matchOddsMeta.get(matchId);
-    if (!teams) throw new Error("Could not identify the teams for this fixture.");
-
-    const findUrl = new URL(`${SPORTS_API_BASE}/api/odds/find`);
-    findUrl.searchParams.set("home", teams.home);
-    findUrl.searchParams.set("away", teams.away);
-    if (teams.date) findUrl.searchParams.set("date", teams.date);
-    if (teams.league) findUrl.searchParams.set("league", teams.league);
-    const findResponse = await fetch(findUrl.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
-    const findData = await findResponse.json();
-    if (!findResponse.ok || !findData.success) throw new Error(findData.error || "Could not find this match in the bookmaker odds feed.");
-    if (!Array.isArray(findData.matches) || !findData.matches.length) throw new Error("This match is not currently covered by the connected bookmaker odds provider.");
-
-    // Backend ranks candidates by teams, kickoff date and competition. Refuse a very distant date match.
-    const event = findData.matches[0];
-    if (teams.date && event.dateDifferenceDays != null && event.dateDifferenceDays > 1.5) {
-        throw new Error("A matching team fixture was found, but its kickoff date does not match this fixture. No odds were loaded to avoid showing the wrong match.");
+    if (cached && cached.expiresAt > Date.now()) {
+        if (cached.error) throw new Error(cached.error);
+        return cached.data;
     }
-    const oddsUrl = new URL(`${SPORTS_API_BASE}/api/odds/event`);
-    oddsUrl.searchParams.set("sportKey", event.sportKey);
-    oddsUrl.searchParams.set("eventId", event.id);
-    const oddsResponse = await fetch(oddsUrl.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
-    const oddsData = await oddsResponse.json();
-    if (!oddsResponse.ok || !oddsData.success) throw new Error(oddsData.error || "Could not retrieve bookmaker markets.");
+    if (dedicatedOddsInFlight.has(matchId)) return dedicatedOddsInFlight.get(matchId);
 
-    const marketMap = new Map();
-    const bookmakers = oddsData.event?.bookmakers || [];
-    bookmakers.forEach(bookmaker => (bookmaker.markets || []).forEach(market => {
-        const key = market.key || market.name || "other";
-        if (!marketMap.has(key)) marketMap.set(key, { key, name: market.title || key, outcomes: [], bookmakers: [] });
-        const target = marketMap.get(key);
-        target.bookmakers.push(bookmaker.title || bookmaker.key || "Bookmaker");
-        (market.outcomes || []).forEach(outcome => {
-            if (Number(outcome.price) > 1) {
-                const line = outcome.point !== undefined && outcome.point !== null ? ` (${outcome.point > 0 ? "+" : ""}${outcome.point})` : "";
-                target.outcomes.push({ name: `${outcome.name || "Outcome"}${line}`, price: outcome.price, point: outcome.point });
+    const promise = (async () => {
+        const teams = matchOddsMeta.get(matchId);
+        if (!teams) throw new Error("Could not identify the teams for this fixture.");
+
+        const findUrl = new URL(`${SPORTS_API_BASE}/api/odds/find`);
+        findUrl.searchParams.set("home", teams.home);
+        findUrl.searchParams.set("away", teams.away);
+        if (teams.date) findUrl.searchParams.set("date", teams.date);
+        if (teams.league) findUrl.searchParams.set("league", teams.league);
+        const findData = await fetchOddsJsonQueued(findUrl.toString());
+        if (!Array.isArray(findData.matches) || !findData.matches.length) {
+            const message = "This match is not currently covered by the connected bookmaker odds provider.";
+            dedicatedOddsCache.set(matchId, { error: message, expiresAt: Date.now() + MATCH_ODDS_CACHE_MS });
+            throw new Error(message);
+        }
+
+        // The backend ranks candidates by teams, kickoff date and competition.
+        const event = findData.matches[0];
+        if (teams.date && event.dateDifferenceDays != null && event.dateDifferenceDays > 1.5) {
+            const message = "A matching team fixture was found, but its kickoff date does not match this fixture. No odds were loaded to avoid showing the wrong match.";
+            dedicatedOddsCache.set(matchId, { error: message, expiresAt: Date.now() + MATCH_ODDS_CACHE_MS });
+            throw new Error(message);
+        }
+        const oddsUrl = new URL(`${SPORTS_API_BASE}/api/odds/event`);
+        oddsUrl.searchParams.set("sportKey", event.sportKey);
+        oddsUrl.searchParams.set("eventId", event.id);
+        const oddsData = await fetchOddsJsonQueued(oddsUrl.toString());
+
+        const marketMap = new Map();
+        const bookmakers = oddsData.event?.bookmakers || [];
+        bookmakers.forEach(bookmaker => (bookmaker.markets || []).forEach(market => {
+            const key = market.key || market.name || "other";
+            if (!marketMap.has(key)) marketMap.set(key, { key, name: market.title || key, outcomes: [], bookmakers: [] });
+            const target = marketMap.get(key);
+            target.bookmakers.push(bookmaker.title || bookmaker.key || "Bookmaker");
+            (market.outcomes || []).forEach(outcome => {
+                if (Number(outcome.price) > 1) {
+                    const line = outcome.point !== undefined && outcome.point !== null ? ` (${outcome.point > 0 ? "+" : ""}${outcome.point})` : "";
+                    target.outcomes.push({ name: `${outcome.name || "Outcome"}${line}`, price: outcome.price, point: outcome.point });
+                }
+            });
+        }));
+        const normalized = { success: true, markets: [...marketMap.values()] };
+        dedicatedOddsCache.set(matchId, { data: normalized, expiresAt: Date.now() + MATCH_ODDS_CACHE_MS });
+        return normalized;
+    })().catch(error => {
+        // Rate-limit/server failures are not treated as permanent lack of coverage.
+        if (!/rate-limiting|too many requests|temporarily/i.test(error.message || "")) {
+            if (!dedicatedOddsCache.has(matchId)) {
+                dedicatedOddsCache.set(matchId, { error: error.message || "Odds unavailable.", expiresAt: Date.now() + 60 * 1000 });
             }
-        });
-    }));
-    const normalized = { success: true, markets: [...marketMap.values()] };
-    dedicatedOddsCache.set(matchId, { data: normalized, expiresAt: Date.now() + MATCH_ODDS_CACHE_MS });
-    return normalized;
+        }
+        throw error;
+    }).finally(() => dedicatedOddsInFlight.delete(matchId));
+
+    dedicatedOddsInFlight.set(matchId, promise);
+    return promise;
 }
 
 async function loadAllMarkets(matchId, panel) {
@@ -3003,7 +3059,9 @@ async function loadOneMatchOdds(item, info) {
         });
         paintOddsForMatch(matchId, best.home || best.draw || best.away ? best : null, true);
     } catch (error) {
-        console.warn("Bookmaker 1X2 odds unavailable:", matchId, error.message);
+        if (!/not currently covered|rate-limiting|too many requests/i.test(error.message || "")) {
+            console.warn("Bookmaker 1X2 odds unavailable:", matchId, error.message);
+        }
         paintOddsForMatch(matchId, null, true);
     }
 }
@@ -3014,7 +3072,7 @@ async function loadOddsForMatches(rows) {
     const validRows = rows.filter(row => getMatchIdForOdds(row.item, row.info));
     const autoRows = validRows.slice(0, AUTO_ODDS_MATCH_LIMIT);
     const pending = [...autoRows];
-    const workers = Array.from({ length: 3 }, async () => {
+    const workers = Array.from({ length: 1 }, async () => {
         while (pending.length) {
             const row = pending.shift();
             if (!row) return;
