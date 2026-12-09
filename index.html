@@ -2590,12 +2590,6 @@ function renderEvents() {
     const container = document.getElementById("matchesContainer");
     if (!container) return;
 
-    // Only show sports for which this project currently has bookmaker odds.
-    if (currentSport !== "football") {
-        container.innerHTML = '<div class="data-message">Bookmaker odds are currently available for Soccer only. Other sports are hidden until odds are connected.</div>';
-        return;
-    }
-
     const events = allEvents.map((item, index) => {
         const info = getEventInfo(item);
         return { item, index, info, definitelyFinished: isDefinitelyFinished(item, info) };
@@ -2626,7 +2620,9 @@ function renderEvents() {
         const canBet = currentSport === "football" && !finished && !x.cancelled;
         if (canBet && id) {
             oddsRows.push(row);
-            matchOddsMeta.set(matchId, { home: x.homeName, away: x.awayName });
+            const oddsMeta = { home: x.homeName, away: x.awayName, kickoff: x.date instanceof Date && !Number.isNaN(x.date.getTime()) ? x.date.toISOString() : "" };
+            matchOddsMeta.set(String(id), oddsMeta);
+            matchOddsMeta.set(matchId, oddsMeta);
         }
         return `
             ${leagueBreak ? `<div class="league-break"><div class="league-break-left"><i class="fa-solid fa-futbol"></i>${escapeHTML(x.league)}</div><div class="league-break-right">${x.live ? "Live" : finished ? "Results" : "Upcoming"}</div></div>` : ""}
@@ -2892,6 +2888,7 @@ async function fetchDedicatedOdds(matchId) {
     const findUrl = new URL(`${SPORTS_API_BASE}/api/odds/find`);
     findUrl.searchParams.set("home", teams.home);
     findUrl.searchParams.set("away", teams.away);
+    if (teams.kickoff) findUrl.searchParams.set("kickoff", teams.kickoff);
     const findResponse = await fetch(findUrl.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
     const findData = await findResponse.json();
     if (!findResponse.ok || !findData.success) throw new Error(findData.error || "Could not find this match in the bookmaker odds feed.");
@@ -2916,9 +2913,40 @@ async function fetchDedicatedOdds(matchId) {
             if (Number(outcome.price) > 1) target.outcomes.push({ name: outcome.name, price: outcome.price, point: outcome.point });
         });
     }));
-    const normalized = { success: true, markets: [...marketMap.values()] };
+    const normalized = {
+        success: true,
+        markets: [...marketMap.values()],
+        event: {
+            home_team: oddsData.event?.home_team || event.homeTeam,
+            away_team: oddsData.event?.away_team || event.awayTeam,
+            commence_time: oddsData.event?.commence_time || event.commenceTime
+        },
+        availableMarkets: oddsData.availableMarkets || []
+    };
     dedicatedOddsCache.set(matchId, { data: normalized, expiresAt: Date.now() + MATCH_ODDS_CACHE_MS });
     return normalized;
+}
+
+function getBestDedicated1X2Prices(data, matchId) {
+    const event = data?.event || {};
+    const fixtureTeams = matchOddsMeta.get(String(matchId)) || {};
+    const markets = Array.isArray(data?.markets) ? data.markets : [];
+    const market = markets.find(item => ["h2h", "h2h_3_way", "1x2"].includes(String(item.key || "").toLowerCase()));
+    if (!market) return null;
+    const homeName = String(fixtureTeams.home || event.home_team || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const awayName = String(fixtureTeams.away || event.away_team || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const best = { home: null, draw: null, away: null };
+    marketOutcomes(market).forEach(item => {
+        const label = item.label.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+        let key = null;
+        if (["draw", "the draw", "x", "tie"].includes(label)) key = "draw";
+        else if (homeName && (label === homeName || homeName.includes(label) || label.includes(homeName))) key = "home";
+        else if (awayName && (label === awayName || awayName.includes(label) || label.includes(awayName))) key = "away";
+        if (key && (!best[key] || item.price > best[key].price)) {
+            best[key] = { price: item.price, company: "The Odds API" };
+        }
+    });
+    return best.home || best.draw || best.away ? best : null;
 }
 
 async function loadAllMarkets(matchId, panel) {
@@ -2954,34 +2982,26 @@ function getBest1X2Prices(matchData) {
 }
 
 function removeMatchWithoutOdds(matchId) {
-    const article = [...document.querySelectorAll(".match")].find(
-        element => element.querySelector(`[data-odds-match="${CSS.escape(matchId)}"]`)
-    );
-    if (!article) return;
-
-    // Remember the league heading before removing the match.
-    let leagueHeading = article.previousElementSibling;
-    while (leagueHeading && !leagueHeading.classList.contains("league-break")) {
-        leagueHeading = leagueHeading.previousElementSibling;
-    }
-    article.remove();
-
-    // Remove the heading only when that league has no remaining matches.
-    if (leagueHeading) {
-        let next = leagueHeading.nextElementSibling;
-        let hasMatch = false;
-        while (next && !next.classList.contains("league-break")) {
-            if (next.classList.contains("match")) {
-                hasMatch = true;
-                break;
-            }
-            next = next.nextElementSibling;
-        }
-        if (!hasMatch) leagueHeading.remove();
-    }
-
     const container = document.getElementById("matchesContainer");
-    if (container && !container.querySelector(".match")) {
+    if (!container) return;
+    const card = [...container.querySelectorAll(".match")].find(node =>
+        node.querySelector(`[data-odds-match="${CSS.escape(String(matchId))}"]`)
+    );
+    if (!card) return;
+    const previous = card.previousElementSibling;
+    card.remove();
+    if (previous?.classList.contains("league-break")) {
+        const hasFollowingMatch = (() => {
+            let node = previous.nextElementSibling;
+            while (node && !node.classList.contains("league-break")) {
+                if (node.classList.contains("match")) return true;
+                node = node.nextElementSibling;
+            }
+            return false;
+        })();
+        if (!hasFollowingMatch) previous.remove();
+    }
+    if (!container.querySelector(".match")) {
         container.innerHTML = '<div class="data-message">No matches with available bookmaker odds for this selection. Try another date or refresh.</div>';
     }
 }
@@ -3003,23 +3023,18 @@ function paintOddsForMatch(matchId, prices, unavailable = false) {
             cell.title = unavailable ? "Odds unavailable" : "Loading odds";
         }
     });
-
-    const hasAnyOdds = Boolean(prices && (
-        prices.home || prices.draw || prices.away
-    ));
-    if (!hasAnyOdds && unavailable) {
-        removeMatchWithoutOdds(matchId);
-    }
+    const hasAnyOdds = Boolean(prices && (prices.home || prices.draw || prices.away));
+    if (!hasAnyOdds && unavailable) removeMatchWithoutOdds(matchId);
 }
 
 async function loadOneMatchOdds(item, info) {
     const matchId = getMatchIdForOdds(item, info);
     if (!matchId) return;
     try {
-        const data = await fetchSportScoreMatch(matchId);
-        paintOddsForMatch(matchId, getBest1X2Prices(data), true);
+        const data = await fetchDedicatedOdds(String(matchId));
+        paintOddsForMatch(matchId, getBestDedicated1X2Prices(data, matchId), true);
     } catch (error) {
-        console.warn("Match odds unavailable:", matchId, error.message);
+        console.warn("Bookmaker odds unavailable:", matchId, error.message);
         paintOddsForMatch(matchId, null, true);
     }
 }
@@ -3039,7 +3054,6 @@ async function loadOddsForMatches(rows) {
     });
     await Promise.all(workers);
 
-
 }
 
 async function loadOddsById(matchId) {
@@ -3049,8 +3063,8 @@ async function loadOddsById(matchId) {
         cell.textContent = "Loading…";
     });
     try {
-        const data = await fetchSportScoreMatch(matchId);
-        paintOddsForMatch(matchId, getBest1X2Prices(data), true);
+        const data = await fetchDedicatedOdds(String(matchId));
+        paintOddsForMatch(matchId, getBestDedicated1X2Prices(data, matchId), true);
     } catch (error) {
         paintOddsForMatch(matchId, null, true);
     }

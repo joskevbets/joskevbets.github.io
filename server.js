@@ -1,4 +1,3 @@
-
 'use strict';
 
 const http = require('http');
@@ -44,6 +43,27 @@ const SPORTScore_ENDPOINTS = new Set([
 const ODDS_API_BASE = 'https://api.the-odds-api.com/v4';
 const ODDS_CACHE = new Map();
 const ODDS_CACHE_DURATION = 60 * 1000;
+const ODDS_EVENTS_CACHE = new Map();
+
+async function getOddsEventsForSport(sportKey, apiKey) {
+    const cached = ODDS_EVENTS_CACHE.get(sportKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.promise;
+
+    const promise = fetchJsonHttps(
+        'api.the-odds-api.com',
+        `/v4/sports/${encodeURIComponent(sportKey)}/events/?apiKey=${encodeURIComponent(apiKey)}&dateFormat=iso`
+    ).then(result => result.data || []).catch(error => {
+        ODDS_EVENTS_CACHE.delete(sportKey);
+        throw error;
+    });
+
+    ODDS_EVENTS_CACHE.set(sportKey, {
+        promise,
+        expiresAt: Date.now() + ODDS_CACHE_DURATION
+    });
+
+    return promise;
+}
 
 const SOCCER_MARKETS = [
     'h2h',
@@ -367,6 +387,40 @@ function normalizeTeamName(value) {
         .trim();
 }
 
+function teamNameScore(a, b) {
+    const left = normalizeTeamName(a).split(' ').filter(Boolean);
+    const right = normalizeTeamName(b).split(' ').filter(Boolean);
+
+    if (!left.length || !right.length) return 0;
+
+    const leftSet = new Set(left);
+    const rightSet = new Set(right);
+
+    const overlap = [...leftSet].filter(token => rightSet.has(token)).length;
+
+    const containment =
+        left.join(' ').includes(right.join(' ')) ||
+        right.join(' ').includes(left.join(' '));
+
+    const dice = (2 * overlap) / (leftSet.size + rightSet.size);
+
+    return containment ? Math.max(dice, 0.92) : dice;
+}
+
+function eventTeamScore(event, home, away) {
+    const direct = Math.min(
+        teamNameScore(event.home_team, home),
+        teamNameScore(event.away_team, away)
+    );
+
+    const reversed = Math.min(
+        teamNameScore(event.home_team, away),
+        teamNameScore(event.away_team, home)
+    );
+
+    return Math.max(direct, reversed);
+}
+
 // ======================================================
 // THE ODDS API
 // ======================================================
@@ -392,14 +446,14 @@ async function handleOdds(url, res, action) {
         // ----------------------------------------------
 
         if (action === 'find') {
+            const homeRaw = String(url.searchParams.get('home') || '').trim();
+            const awayRaw = String(url.searchParams.get('away') || '').trim();
 
-            const home = normalizeTeamName(
-                url.searchParams.get('home')
-            );
+            const home = normalizeTeamName(homeRaw);
+            const away = normalizeTeamName(awayRaw);
 
-            const away = normalizeTeamName(
-                url.searchParams.get('away')
-            );
+            const kickoffRaw = String(url.searchParams.get('kickoff') || '').trim();
+            const kickoffMs = kickoffRaw ? Date.parse(kickoffRaw) : NaN;
 
             if (!home || !away) {
                 send(res, 400, {
@@ -409,13 +463,11 @@ async function handleOdds(url, res, action) {
                 return;
             }
 
-            const cacheKey = `find:${home}:${away}`;
+            const cacheKey = `find:${home}:${away}:${Number.isFinite(kickoffMs) ? new Date(kickoffMs).toISOString().slice(0, 10) : 'any'}`;
+
             const cached = ODDS_CACHE.get(cacheKey);
 
-            if (
-                cached &&
-                Date.now() - cached.time < ODDS_CACHE_DURATION
-            ) {
+            if (cached && Date.now() - cached.time < ODDS_CACHE_DURATION) {
                 send(res, 200, cached.data);
                 return;
             }
@@ -425,73 +477,55 @@ async function handleOdds(url, res, action) {
                 `/v4/sports/?apiKey=${encodeURIComponent(apiKey)}&all=true`
             );
 
-            const soccerSports = (
-                sportsResult.data || []
-            ).filter(sport =>
+            const soccerSports = (sportsResult.data || []).filter(sport =>
                 String(sport.key || '').startsWith('soccer_')
             );
 
-            const matches = [];
+            const candidates = [];
 
             for (const sport of soccerSports) {
-
                 try {
+                    const sportEvents = await getOddsEventsForSport(sport.key, apiKey);
 
-                    const eventsResult = await fetchJsonHttps(
-                        'api.the-odds-api.com',
-                        `/v4/sports/${encodeURIComponent(sport.key)}/events/?apiKey=${encodeURIComponent(apiKey)}&dateFormat=iso`
-                    );
+                    for (const event of sportEvents) {
+                        const nameScore = eventTeamScore(event, homeRaw, awayRaw);
 
-                    for (const event of eventsResult.data || []) {
+                        if (nameScore < 0.72) continue;
 
-                        const eventHome = normalizeTeamName(
-                            event.home_team
-                        );
+                        const eventTime = Date.parse(event.commence_time || '');
 
-                        const eventAway = normalizeTeamName(
-                            event.away_team
-                        );
+                        const hoursAway = Number.isFinite(kickoffMs) && Number.isFinite(eventTime)
+                            ? Math.abs(eventTime - kickoffMs) / 3600000
+                            : null;
 
-                        const homeMatches =
-                            eventHome === home ||
-                            eventHome.includes(home) ||
-                            home.includes(eventHome);
+                        // A date-aware search avoids attaching odds to a different meeting of the same clubs.
+                        if (hoursAway !== null && hoursAway > 72) continue;
 
-                        const awayMatches =
-                            eventAway === away ||
-                            eventAway.includes(away) ||
-                            away.includes(eventAway);
+                        const dateScore = hoursAway === null ? 0 : Math.max(0, 1 - hoursAway / 72);
 
-                        if (homeMatches && awayMatches) {
-
-                            matches.push({
-                                id: event.id,
-                                sportKey: sport.key,
-                                sportTitle: sport.title,
-                                homeTeam: event.home_team,
-                                awayTeam: event.away_team,
-                                commenceTime: event.commence_time
-                            });
-                        }
+                        candidates.push({
+                            id: event.id,
+                            sportKey: sport.key,
+                            sportTitle: sport.title,
+                            homeTeam: event.home_team,
+                            awayTeam: event.away_team,
+                            commenceTime: event.commence_time,
+                            nameScore,
+                            hoursAway,
+                            score: nameScore * 0.8 + dateScore * 0.2
+                        });
                     }
-
                 } catch (error) {
-
-                    console.log(
-                        `Skipping ${sport.key}:`,
-                        error.message
-                    );
-                }
-
-                if (matches.length) {
-                    break;
+                    console.log(`Skipping ${sport.key}:`, error.message);
                 }
             }
+
+            candidates.sort((a, b) => b.score - a.score);
 
             const result = {
                 success: true,
                 provider: 'The Odds API',
-                matches
+                matches: candidates.slice(0, 5)
             };
 
             ODDS_CACHE.set(cacheKey, {
@@ -529,10 +563,21 @@ async function handleOdds(url, res, action) {
                 return;
             }
 
-            const markets = SOCCER_MARKETS.join(',');
+            const regions = String(process.env.ODDS_REGIONS || 'uk,eu').trim() || 'uk,eu';
 
-            const cacheKey =
-                `event:${sportKey}:${eventId}:${markets}`;
+            const marketListResult = await fetchJsonHttps(
+                'api.the-odds-api.com',
+                `/v4/sports/${encodeURIComponent(sportKey)}/events/${encodeURIComponent(eventId)}/markets/?apiKey=${encodeURIComponent(apiKey)}&regions=${encodeURIComponent(regions)}&dateFormat=iso`
+            );
+
+            const availableMarketKeys = [...new Set((marketListResult.data?.bookmakers || [])
+                .flatMap(bookmaker => bookmaker.markets || [])
+                .map(market => market.key)
+                .filter(key => typeof key === 'string' && /^[a-z0-9_]+$/.test(key)))];
+
+            const markets = (availableMarketKeys.length ? availableMarketKeys : SOCCER_MARKETS).join(',');
+
+            const cacheKey = `event:${sportKey}:${eventId}:${regions}:${markets}`;
 
             const cached = ODDS_CACHE.get(cacheKey);
 
@@ -548,7 +593,7 @@ async function handleOdds(url, res, action) {
                 `/v4/sports/${encodeURIComponent(sportKey)}` +
                 `/events/${encodeURIComponent(eventId)}/odds/` +
                 `?apiKey=${encodeURIComponent(apiKey)}` +
-                `&regions=uk` +
+                `&regions=${encodeURIComponent(regions)}` +
                 `&markets=${encodeURIComponent(markets)}` +
                 `&oddsFormat=decimal` +
                 `&dateFormat=iso`;
@@ -562,6 +607,7 @@ async function handleOdds(url, res, action) {
                 success: true,
                 provider: 'The Odds API',
                 event: result.data,
+                availableMarkets: availableMarketKeys,
                 quota: {
                     remaining:
                         result.headers['x-requests-remaining'] || null,
