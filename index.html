@@ -2805,6 +2805,10 @@ function getMatchIdForOdds(item, info) {
 }
 
 async function fetchSportScoreMatch(matchId) {
+    const cachedOdds = dedicatedOddsCache.get(String(matchId));
+    if (cachedOdds && cachedOdds.data && cachedOdds.expiresAt > Date.now() && cachedOdds.data.provider === "SportScore") {
+        return cachedOdds.data.sourceData || cachedOdds.data;
+    }
     const cached = matchOddsCache.get(matchId);
     if (cached && cached.data && cached.expiresAt > Date.now()) {
         return cached.data;
@@ -2859,45 +2863,159 @@ function toggleMatchMarkets(matchId, button) {
 }
 
 function marketLabel(market) {
-    return market.name || market.label || market.title || market.key ||
-        market.type || market.market_name || market.market || "Other market";
+    const rawKey = String(
+        market.key || market.market_key || market.type ||
+        market.market_name || market.market || market.name || market.label || ''
+    ).toLowerCase().trim();
+    const key = rawKey.replace(/[\s-]+/g, '_');
+    const known = {
+        h2h: '1X2',
+        h2h_3_way: '1X2',
+        match_result: '1X2',
+        match_winner: '1X2',
+        match_odds: '1X2',
+        full_time_result: '1X2',
+        double_chance: 'Double Chance',
+        double_chance_h1: '1st Half - Double Chance',
+        btts: 'Both Teams to Score (GG/NG)',
+        btts_h1: '1st Half - Both Teams to Score',
+        first_team_to_score_h1: '1st Half - First Goal',
+        first_goal_scorer: 'First Goalscorer',
+        player_first_goal_scorer: 'First Goalscorer',
+        player_goal_scorer_anytime: 'Anytime Goalscorer',
+        goals_between_mins: 'Goals in a Time Interval',
+        result_after_10_minutes: '10 Minutes - 1X2',
+        h2h_10m: '10 Minutes - 1X2',
+        draw_no_bet: 'Who Will Win? (If Draw, Money Back)',
+        totals: 'Total Goals',
+        totals_h1: '1st Half - Total Goals',
+        totals_h2: '2nd Half - Total Goals',
+        h2h_h1: '1st Half - 1X2',
+        h2h_h2: '2nd Half - 1X2',
+        first_team_to_score: 'First Goal',
+        first_goal: 'First Goal',
+        first_goalscorer: 'First Goalscorer',
+        correct_score: 'Correct Score',
+        correct_score_h1: '1st Half - Correct Score',
+        halftime_fulltime: 'Half Time / Full Time',
+        corners_1x2: 'Corners - 1X2',
+        alternate_totals_corners: 'Total Corners',
+        alternate_totals_cards: 'Total Cards',
+        alternate_spreads_corners: 'Corners Handicap',
+        alternate_spreads_cards: 'Cards Handicap'
+    };
+    const explicit = market.title || market.name || market.label ||
+        market.market_name || market.market || market.type || market.key;
+    const explicitText = explicit ? String(explicit).trim() : '';
+    const explicitKey = explicitText.toLowerCase().replace(/[\s-]+/g, '_');
+    const explicitLooksLikeKey = !explicitText || explicitKey === key || /^[a-z0-9_]+$/.test(explicitText);
+    if (!explicitLooksLikeKey) {
+        const period = /_h1$/.test(key) ? '1st Half - ' : /_h2$/.test(key) ? '2nd Half - ' : '';
+        if (period && !/1st half|2nd half/i.test(explicitText)) return period + explicitText;
+        return explicitText;
+    }
+    if (known[key]) return known[key];
+    if (explicitText) return explicitText.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return 'Other market';
 }
 
-// SportScore/provider responses can nest markets under match, odds, or bookmaker objects.
-// Collect only explicit market/bet arrays so unrelated match statistics are not shown as odds.
+// SportScore may nest odds under match, data, bookmaker or odds objects.
+// Accept explicit market arrays and market-keyed odds maps, but avoid mistaking
+// a market's own list of selections for another market.
 function collectOddsMarkets(matchData) {
     const found = [];
     const seenObjects = new Set();
-    const marketKeys = new Set(["markets", "bets", "market_list"]);
+    const marketArrayKeys = new Set([
+        'markets', 'bets', 'market_list', 'bet_markets',
+        'betting_markets', 'odds_markets', 'market_items'
+    ]);
+    const outcomeArrayKeys = new Set([
+        'rows', 'outcomes', 'selections', 'values', 'options', 'runners'
+    ]);
+
+    function looksLikeMarket(item) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+        const hasMarketIdentity = [
+            'market_key', 'market_id', 'market_name', 'bet_type',
+            'bet_name', 'key', 'type', 'title', 'market', 'name', 'label'
+        ].some(key => item[key] !== undefined && item[key] !== null);
+        const hasPrices = [
+            'rows', 'outcomes', 'selections', 'values', 'options',
+            'odds', 'prices', 'outcome_odds', 'bookmakers', 'providers'
+        ].some(key => item[key] !== undefined && item[key] !== null);
+        return hasMarketIdentity && hasPrices;
+    }
+
+    function looksLikePriceMap(value) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+        return Object.entries(value).some(([key, item]) => {
+            if (outcomeArrayKeys.has(key.toLowerCase())) return true;
+            if (typeof item === 'number' || typeof item === 'string') {
+                const n = Number(item);
+                return Number.isFinite(n) && n > 1;
+            }
+            return item && typeof item === 'object' &&
+                ['price', 'odds', 'odd', 'decimal', 'coefficient'].some(k => item[k] !== undefined);
+        });
+    }
 
     function walk(value, depth) {
-        if (!value || typeof value !== "object" || depth > 8 || seenObjects.has(value)) return;
+        if (!value || typeof value !== 'object' || depth > 10 || seenObjects.has(value)) return;
         seenObjects.add(value);
+
         if (Array.isArray(value)) {
             value.forEach(item => walk(item, depth + 1));
             return;
         }
+
         Object.entries(value).forEach(([key, child]) => {
             const normalizedKey = key.toLowerCase();
-            if (marketKeys.has(normalizedKey) && Array.isArray(child)) {
+            if (marketArrayKeys.has(normalizedKey) && Array.isArray(child)) {
                 child.forEach(market => {
-                    if (market && typeof market === "object") found.push(market);
+                    if (market && typeof market === 'object') found.push(market);
+                });
+            } else if (normalizedKey === 'odds' && Array.isArray(child)) {
+                // Some feeds use odds[] directly as the market list; only add
+                // elements that have both a market identifier and price data.
+                child.forEach(item => {
+                    if (looksLikeMarket(item)) found.push(item);
+                });
+            } else if ((normalizedKey === 'markets' || normalizedKey === 'bets' || normalizedKey === 'odds') &&
+                       child && !Array.isArray(child) && typeof child === 'object') {
+                // Support objects keyed by market name, e.g. odds: { btts: {...}, totals: [...] }.
+                Object.entries(child).forEach(([marketKey, marketValue]) => {
+                    if (Array.isArray(marketValue)) {
+                        if (marketValue.some(item => item && typeof item === 'object' &&
+                            (item.price !== undefined || item.odds !== undefined || item.odd !== undefined))) {
+                            found.push({ key: marketKey, name: marketKey, outcomes: marketValue });
+                        }
+                    } else if (looksLikePriceMap(marketValue)) {
+                        found.push({ key: marketKey, name: marketKey, odds: marketValue });
+                    } else if (looksLikeMarket(marketValue)) {
+                        found.push({ key: marketKey, ...marketValue });
+                    }
                 });
             }
-            if (child && typeof child === "object") walk(child, depth + 1);
+            if (child && typeof child === 'object') walk(child, depth + 1);
         });
     }
 
     walk(matchData, 0);
+
     const unique = new Map();
     found.forEach(market => {
-        const key = `${String(market.id || market.key || market.type || market.name || market.label || "market").toLowerCase()}|${marketLabel(market).toLowerCase()}`;
-        if (!unique.has(key)) unique.set(key, market);
-        else {
-            // Merge duplicate market entries so prices from multiple bookmakers are not lost.
+        const identity = String(
+            market.key || market.market_key || market.type ||
+            market.market_name || market.name || market.label || market.title || 'market'
+        ).toLowerCase();
+        const key = `${identity}|${marketLabel(market).toLowerCase()}`;
+        if (!unique.has(key)) {
+            unique.set(key, market);
+        } else {
+            // Preserve all selections from multiple bookmakers / duplicate blocks.
             const old = unique.get(key);
             const merged = { ...old, ...market };
-            ["rows", "outcomes", "selections", "values", "options"].forEach(field => {
+            ['rows', 'outcomes', 'selections', 'values', 'options', 'runners'].forEach(field => {
                 if (Array.isArray(old[field]) || Array.isArray(market[field])) {
                     merged[field] = [
                         ...(Array.isArray(old[field]) ? old[field] : []),
@@ -2913,63 +3031,91 @@ function collectOddsMarkets(matchData) {
 
 function marketOutcomes(market) {
     const outcomes = [];
-    const add = (label, rawPrice) => {
-        const price = Number(rawPrice);
-        if (label !== undefined && label !== null && String(label).trim() && Number.isFinite(price) && price > 1) {
-            outcomes.push({ label: String(label).trim(), price });
-        }
+    const formatLine = value => {
+        if (value === undefined || value === null || value === '') return '';
+        const n = Number(value);
+        return Number.isFinite(n) ? String(Number(n.toFixed(2))) : String(value).trim();
     };
-    const readOutcome = item => {
-        if (item === null || item === undefined) return;
-        if (typeof item !== "object") return;
+    const add = (rawLabel, rawPrice, rawLine) => {
+        const price = Number(rawPrice);
+        if (rawLabel === undefined || rawLabel === null || !String(rawLabel).trim() ||
+            !Number.isFinite(price) || price <= 1) return;
+        let label = String(rawLabel).trim();
+        const line = formatLine(rawLine);
+        if (line && !label.split(/[^0-9.+-]+/).includes(line)) {
+            // Keep alternate totals / handicaps as separate clickable selections.
+            if (/^(over|under|home|away|draw)$/i.test(label)) label = `${label} ${line}`;
+        }
+        outcomes.push({ label, price });
+    };
+
+    const readOutcome = (item, inheritedLine) => {
+        if (item === null || item === undefined || typeof item !== 'object') return;
         const label = item.name || item.outcome || item.label || item.selection ||
-            item.value_name || item.handicap || item.total || item.header || item.team;
+            item.value_name || item.header || item.team || item.runner || item.description;
         const price = item.odds ?? item.odd ?? item.price ?? item.value ??
             item.rate ?? item.coefficient ?? item.decimal;
-        if (label !== undefined && price !== undefined) add(label, price);
-        else if (label === undefined) {
+        const line = item.point ?? item.handicap_line ?? item.total_line ??
+            item.line ?? item.total ?? inheritedLine ?? market.point ?? market.line;
+        if (label !== undefined && price !== undefined) {
+            add(label, price, line);
+        } else if (label === undefined) {
             Object.entries(item).forEach(([key, value]) => {
-                if (["company", "bookmaker", "id", "name", "key", "type", "label", "market"].includes(key.toLowerCase())) return;
-                if (typeof value !== "object") add(key.replace(/[_-]/g, " "), value);
+                if (['company', 'bookmaker', 'id', 'name', 'key', 'type', 'label', 'market'].includes(key.toLowerCase())) return;
+                if (typeof value !== 'object') add(key.replace(/[_-]/g, ' '), value, line);
             });
         }
     };
 
-    const rows = [market.rows, market.outcomes, market.selections, market.values, market.options]
-        .find(Array.isArray) || [];
+    const rows = [market.rows, market.outcomes, market.selections,
+        market.values, market.options, market.runners].find(Array.isArray) || [];
     rows.forEach(row => {
-        if (!row || typeof row !== "object") return;
-        if (["home", "draw", "away"].some(key => row[key] !== undefined)) {
-            [["Home", row.home], ["Draw", row.draw], ["Away", row.away]].forEach(([label, value]) => {
-                if (value && typeof value === "object") add(label, value.odds ?? value.price ?? value.value);
-                else add(label, value);
+        if (!row || typeof row !== 'object') return;
+        const inheritedLine = row.point ?? row.handicap_line ?? row.total_line ??
+            row.line ?? row.total ?? market.point ?? market.line;
+        if (['home', 'draw', 'away'].some(key => row[key] !== undefined)) {
+            [['Home', row.home], ['Draw', row.draw], ['Away', row.away]].forEach(([label, value]) => {
+                if (value && typeof value === 'object') {
+                    add(label, value.odds ?? value.odd ?? value.price ?? value.value, value.point ?? value.line ?? inheritedLine);
+                } else {
+                    add(label, value, inheritedLine);
+                }
             });
-            return;
+        } else {
+            readOutcome(row, inheritedLine);
         }
-        readOutcome(row);
     });
 
-    // Some providers return a direct outcome-price map instead of rows.
+    // Direct outcome-price maps: { home: 2.0, draw: 3.2, away: 4.1 }.
     const direct = market.odds || market.prices || market.outcome_odds;
-    if (direct && typeof direct === "object" && !Array.isArray(direct)) {
+    if (direct && typeof direct === 'object' && !Array.isArray(direct)) {
         Object.entries(direct).forEach(([label, value]) => {
-            if (value && typeof value === "object") readOutcome({ label, ...value });
-            else add(label, value);
+            if (value && typeof value === 'object') {
+                readOutcome({ label, ...value }, value.point ?? value.line ?? market.point ?? market.line);
+            } else {
+                add(label, value, market.point ?? market.line);
+            }
         });
     } else if (Array.isArray(direct)) {
-        direct.forEach(readOutcome);
+        direct.forEach(item => readOutcome(item, market.point ?? market.line));
     }
 
-    // Bookmaker-specific market rows are combined and the best genuine price is retained.
+    // Bookmaker-specific rows / selections.
     const bookmakers = market.bookmakers || market.providers || [];
     if (Array.isArray(bookmakers)) bookmakers.forEach(bookmaker => {
-        const bookmakerRows = bookmaker?.rows || bookmaker?.outcomes || bookmaker?.selections || [];
-        if (Array.isArray(bookmakerRows)) bookmakerRows.forEach(readOutcome);
+        const bookmakerRows = bookmaker?.rows || bookmaker?.outcomes ||
+            bookmaker?.selections || bookmaker?.values || [];
+        if (Array.isArray(bookmakerRows)) {
+            bookmakerRows.forEach(item => readOutcome(item, market.point ?? market.line));
+        }
         const bookmakerOdds = bookmaker?.odds || bookmaker?.prices;
-        if (bookmakerOdds && typeof bookmakerOdds === "object") {
+        if (bookmakerOdds && typeof bookmakerOdds === 'object') {
             Object.entries(bookmakerOdds).forEach(([label, value]) => {
-                if (value && typeof value === "object") readOutcome({ label, ...value });
-                else add(label, value);
+                if (value && typeof value === 'object') {
+                    readOutcome({ label, ...value }, value.point ?? value.line ?? market.point ?? market.line);
+                } else {
+                    add(label, value, market.point ?? market.line);
+                }
             });
         }
     });
@@ -3042,6 +3188,7 @@ async function fetchDedicatedOdds(matchId) {
     if (!teams) throw new Error("Could not identify the teams for this fixture.");
 
     let primaryError = null;
+    let primaryData = null;
     try {
         // Use The Odds API when it is available. The board's initial lookup
         // normally supplies the event mapping, avoiding an extra search call.
@@ -3135,13 +3282,32 @@ async function fetchDedicatedOdds(matchId) {
             },
             availableMarkets: oddsData.availableMarkets || []
         };
-        const entry = {
-            data: normalized,
-            expiresAt: Date.now() + MATCH_ODDS_CACHE_MS
-        };
-        dedicatedOddsCache.set(matchId, entry);
-        writeOddsSessionCache(matchId, entry);
-        return normalized;
+        const pricedPrimaryMarkets = normalized.markets.filter(
+            market => marketOutcomes(market).length > 0
+        );
+        const hasAdditionalPrimaryMarkets = pricedPrimaryMarkets.some(market => {
+            const key = String(market.key || market.type || market.name || market.label || '').toLowerCase();
+            return !['h2h', 'h2h_3_way', '1x2', 'match_result', 'match_winner', 'match_odds', 'full_time_result'].includes(key);
+        });
+
+        if (hasAdditionalPrimaryMarkets) {
+            const entry = {
+                data: normalized,
+                expiresAt: Date.now() + MATCH_ODDS_CACHE_MS
+            };
+            dedicatedOddsCache.set(matchId, entry);
+            writeOddsSessionCache(matchId, entry);
+            return normalized;
+        }
+
+        // If the primary feed has only 1X2 (or no priced markets), ask SportScore
+        // for the expanded market list too. Keep the primary response as a fallback.
+        primaryData = normalized;
+        primaryError = new Error(
+            pricedPrimaryMarkets.length
+                ? 'The primary provider returned only the main result market; checking SportScore for additional markets.'
+                : 'The primary provider returned no priced expanded markets; checking SportScore.'
+        );
     } catch (error) {
         primaryError = error;
     }
@@ -3155,18 +3321,54 @@ async function fetchDedicatedOdds(matchId) {
         const hasPricedMarkets = fallbackData.markets.some(market => marketOutcomes(market).length > 0);
 
         if (!hasPricedMarkets) {
+            // When SportScore has no expanded prices, preserve any valid primary
+            // markets (for example 1X2) rather than turning the whole panel into an error.
+            if (primaryData && primaryData.markets.some(market => marketOutcomes(market).length > 0)) {
+                const entry = {
+                    data: primaryData,
+                    expiresAt: Date.now() + MATCH_ODDS_CACHE_MS
+                };
+                dedicatedOddsCache.set(matchId, entry);
+                writeOddsSessionCache(matchId, entry);
+                return primaryData;
+            }
             throw new Error("SportScore returned match details but no priced bookmaker markets.");
         }
 
+        // Merge both providers when possible. This keeps primary prices while
+        // adding SportScore markets such as first-goal and time-interval bets.
+        const mergedData = primaryData && Array.isArray(primaryData.markets)
+            ? {
+                ...fallbackData,
+                provider: "The Odds API + SportScore",
+                markets: collectOddsMarkets({ markets: [
+                    ...primaryData.markets,
+                    ...fallbackData.markets
+                ] })
+            }
+            : fallbackData;
+
         const entry = {
-            data: fallbackData,
+            data: mergedData,
             expiresAt: Date.now() + MATCH_ODDS_CACHE_MS
         };
         dedicatedOddsCache.set(matchId, entry);
         writeOddsSessionCache(matchId, entry);
-        console.info(`JOSKEV odds fallback: SportScore supplied markets for ${matchId}.`);
-        return fallbackData;
+        console.info(`JOSKEV expanded odds: merged primary and SportScore markets for ${matchId}.`);
+        return mergedData;
     } catch (fallbackError) {
+        // Keep a useful primary response if it had prices, even if the backup
+        // provider is temporarily unavailable.
+        if (primaryData && primaryData.markets.some(market => marketOutcomes(market).length > 0)) {
+            const entry = {
+                data: primaryData,
+                expiresAt: Date.now() + MATCH_ODDS_CACHE_MS
+            };
+            dedicatedOddsCache.set(matchId, entry);
+            writeOddsSessionCache(matchId, entry);
+            return primaryData;
+        }
+
         const combinedError = new Error(
             `Primary odds provider unavailable (${primaryError?.message || "unknown error"}). SportScore fallback: ${fallbackError.message}`
         );
@@ -3226,7 +3428,7 @@ function getBest1X2Prices(matchData, matchId = "") {
     const market = markets.find(item => {
         const key = [item.key, item.type, item.name, item.label, item.title, item.market_name, item.market]
             .filter(Boolean).join(" ");
-        return /(^|[^a-z])(1x2|3way|match result|match winner|match odds|full.?time result)([^a-z]|$)/i.test(key);
+        return /(^|[^a-z])(1x2|3way|match result|match winner|match odds|full.?time result)([^a-z]|$)/i.test(key) || /^h2h(?:_3_way)?$/i.test(String(item.key || item.type || ""));
     });
     if (!market) return null;
 
@@ -3323,7 +3525,11 @@ function paintOddsForMatch(matchId, prices, unavailable = false) {
         }
     });
     const hasAnyOdds = Boolean(prices && (prices.home || prices.draw || prices.away));
-    if (!hasAnyOdds && unavailable) removeMatchWithoutOdds(matchId);
+    const detailed = dedicatedOddsCache.get(String(matchId));
+    const hasExpandedOdds = Boolean(
+        detailed?.data?.markets?.some(market => marketOutcomes(market).length > 0)
+    );
+    if (!hasAnyOdds && !hasExpandedOdds && unavailable) removeMatchWithoutOdds(matchId);
 }
 
 function normalizeOddsBoardEvent(event) {
