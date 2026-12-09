@@ -2768,7 +2768,7 @@ function renderEvents() {
         const canBet = currentSport === "football" && !finished && !x.cancelled;
         if (canBet && id) {
             oddsRows.push(row);
-            const oddsMeta = { home: x.homeName, away: x.awayName, kickoff: x.date instanceof Date && !Number.isNaN(x.date.getTime()) ? x.date.toISOString() : "" };
+            const oddsMeta = { home: x.homeName, away: x.awayName, kickoff: x.date instanceof Date && !Number.isNaN(x.date.getTime()) ? x.date.toISOString() : "", league: x.leagueName || "", country: x.country || "" };
             matchOddsMeta.set(String(id), oddsMeta);
             matchOddsMeta.set(matchId, oddsMeta);
         }
@@ -3051,6 +3051,8 @@ async function fetchDedicatedOdds(matchId) {
             findUrl.searchParams.set("home", teams.home);
             findUrl.searchParams.set("away", teams.away);
             if (teams.kickoff) findUrl.searchParams.set("kickoff", teams.kickoff);
+            if (teams.league) findUrl.searchParams.set("league", teams.league);
+            if (teams.country) findUrl.searchParams.set("country", teams.country);
 
             const findResponse = await fetch(findUrl.toString(), {
                 cache: "no-store",
@@ -3430,7 +3432,9 @@ async function loadOddsForMatches(rows) {
                     id,
                     home: meta.home || info.homeName,
                     away: meta.away || info.awayName,
-                    kickoff: meta.kickoff || ""
+                    kickoff: meta.kickoff || "",
+                    league: meta.league || info.leagueName || "",
+                    country: meta.country || info.country || ""
                 };
             });
             request = requestOddsBoard(fixtures);
